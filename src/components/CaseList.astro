@@ -3,6 +3,8 @@ import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { site } from "../data/site";
 import CaseRow from "./CaseRow.astro";
+import PageContainer from "./PageContainer.astro";
+import SectionHeading from "./SectionHeading.astro";
 
 const pageSize = 5;
 const initialCases = site.cases.slice(0, pageSize);
@@ -13,17 +15,19 @@ const batches = Array.from(
 );
 ---
 
-<section class="page-section" id="cases" aria-labelledby="cases-title">
-  <div class="shell">
-    <h2 id="cases-title">Последние выполненные работы</h2>
-    <div class="case-table">
-      <div class="case-head case-row" aria-hidden="true">
+<section class="scroll-mt-6 border-t border-border py-section" id="cases" aria-labelledby="cases-title">
+  <PageContainer>
+    <SectionHeading id="cases-title" title="Последние выполненные работы" />
+    <div class="overflow-clip rounded-[0.75rem] border border-border">
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-center gap-2.5 bg-muted px-[clamp(0.55rem,2vw,1.35rem)] py-[0.85rem] font-mono text-[0.74rem] leading-[1.35] font-bold wrap-anywhere text-muted-foreground"
+        aria-hidden="true"
+      >
         <span>Имя</span>
         <span>Тип работы</span>
-        <span>Исходный Процент ИИ</span>
+        <span class="text-right">Исходный Процент ИИ</span>
       </div>
       <ol
-        class="case-entries"
         id="case-entries"
         aria-label="Последние выполненные работы"
         role="list"
@@ -38,7 +42,8 @@ const batches = Array.from(
         <Button
           type="button"
           variant="outline"
-          className="outline-link case-more"
+          size="xl"
+          className="mt-4 [&[hidden]]:hidden"
           data-case-more="true"
           aria-controls="case-entries"
         >
@@ -53,7 +58,7 @@ const batches = Array.from(
         ))}
       </>
     )}
-  </div>
+  </PageContainer>
 </section>
 
 <script>

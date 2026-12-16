@@ -1,0 +1,19 @@
+---
+import { Plus } from "lucide-react";
+
+interface Props {
+  question: string;
+}
+
+const { question } = Astro.props;
+---
+
+<details class="group border-b border-border">
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-[0.2rem] py-4 font-[750] [&::-webkit-details-marker]:hidden">
+    {question}
+    <Plus size={19} className="shrink-0 group-open:rotate-45" aria-hidden="true" />
+  </summary>
+  <p class="mb-[1.1rem] max-w-[39rem] px-[0.2rem] leading-[1.6] text-muted-foreground [&_a]:underline [&_a]:underline-offset-[0.2em]">
+    <slot />
+  </p>
+</details>

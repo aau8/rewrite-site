@@ -1,58 +1,38 @@
 ---
-import { Plus } from "lucide-react";
 import { site } from "../data/site";
+import FaqItem from "./FaqItem.astro";
+import PageContainer from "./PageContainer.astro";
+import SectionHeading from "./SectionHeading.astro";
 ---
 
-<section class="page-section" id="faq" aria-labelledby="faq-title">
-  <div class="shell faq-layout">
+<section class="scroll-mt-6 border-t border-border py-section" id="faq" aria-labelledby="faq-title">
+  <PageContainer class="grid grid-cols-1 gap-x-8 gap-y-4 min-[761px]:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
     <div>
-      <h2 id="faq-title">FAQ</h2>
+      <SectionHeading id="faq-title" title="FAQ" />
     </div>
-    <div class="faq-list">
-      <details>
-        <summary>
-          Сколько стоит кодировка? <Plus size={19} aria-hidden="true" />
-        </summary>
-        <p>
-          Стоимость рассчитывается индивидуально.
-          {site.contacts.telegram && (
-            <Fragment>
-              {" "}
-              <a href={site.contacts.telegram}>Напишите в Telegram</a>:
-            </Fragment>
-          )}
-          пришлите ссылку на проверку в Антиплагиате и документ либо укажите
-          текстом Процент ИИ и количество страниц.
-        </p>
-      </details>
-      <details>
-        <summary>
-          Сколько времени занимает кодировка?{" "}
-          <Plus size={19} aria-hidden="true" />
-        </summary>
-        <p>
-          Срок зависит от объёма работы. В среднем кодировка занимает около двух
-          часов.
-        </p>
-      </details>
-      <details>
-        <summary>
-          Какая кодировка используется? <Plus size={19} aria-hidden="true" />
-        </summary>
-        <p>
-          Используется автоматическая кодировка. Ручной рерайт не выполняется.
-        </p>
-      </details>
-      <details>
-        <summary>
-          Можно ли отправить работу научному руководителю?{" "}
-          <Plus size={19} aria-hidden="true" />
-        </summary>
-        <p>
-          Если есть возможность, отправляйте научному руководителю исходную
-          работу, а отчёт после кодировки — отдельно, если он нужен.
-        </p>
-      </details>
+    <div class="border-t border-border">
+      <FaqItem question="Сколько стоит кодировка?">
+        Стоимость рассчитывается индивидуально.
+        {site.contacts.telegram && (
+          <Fragment>
+            {" "}
+            <a href={site.contacts.telegram}>Напишите в Telegram</a>:
+          </Fragment>
+        )}
+        пришлите ссылку на проверку в Антиплагиате и документ либо укажите
+        текстом Процент ИИ и количество страниц.
+      </FaqItem>
+      <FaqItem question="Сколько времени занимает кодировка?">
+        Срок зависит от объёма работы. В среднем кодировка занимает около двух
+        часов.
+      </FaqItem>
+      <FaqItem question="Какая кодировка используется?">
+        Используется автоматическая кодировка. Ручной рерайт не выполняется.
+      </FaqItem>
+      <FaqItem question="Можно ли отправить работу научному руководителю?">
+        Если есть возможность, отправляйте научному руководителю исходную
+        работу, а отчёт после кодировки — отдельно, если он нужен.
+      </FaqItem>
     </div>
-  </div>
+  </PageContainer>
 </section>

@@ -5,6 +5,7 @@ import { BreakButton } from "../components/BreakButton";
 import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
 import { HeroTitle } from "../components/HeroTitle";
+import PageContainer from "../components/PageContainer.astro";
 import VideoSection from "../components/VideoSection.astro";
 import { site } from "../data/site";
 import "../styles/site.css";
@@ -22,34 +23,45 @@ import "../styles/site.css";
     <link rel="canonical" href={Astro.site} />
     <title>{site.brand} — кодировка документов</title>
   </head>
-  <body id="top">
-    <header class="site-header">
-      <div class="shell header-layout">
-        <a class="wordmark" href="#top" aria-label={`${site.brand} — в начало`}>
-          <span class="brand-mark" aria-hidden="true">
+  <body id="top" class="min-w-[280px] bg-background font-sans text-foreground scheme-light">
+    <header class="border-b border-foreground bg-accent">
+      <PageContainer class="flex min-h-[4.5rem] flex-wrap items-center justify-between gap-x-8 gap-y-3 max-[761px]:py-[0.65rem]">
+        <a
+          class="inline-flex items-center gap-2.5 text-[1.38rem] font-black tracking-[-0.055em] whitespace-nowrap"
+          href="#top"
+          aria-label={`${site.brand} — в начало`}
+        >
+          <span class="inline-grid size-8 place-items-center rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent" aria-hidden="true">
             [ ]
           </span>
           {site.brand}
         </a>
-        <nav class="site-nav" aria-label="Разделы сайта">
+        <nav
+          class="flex flex-wrap items-center gap-x-[clamp(0.8rem,3vw,2rem)] gap-y-1 text-[0.88rem] font-bold [&_a]:py-[0.4rem] [&_a]:underline-offset-[0.25em] [&_a:hover]:underline"
+          aria-label="Разделы сайта"
+        >
           {site.sections.cases && <a href="#cases">Работы</a>}
           {site.sections.video && <a href="#video">Как это работает</a>}
           {site.sections.faq && <a href="#faq">FAQ</a>}
         </nav>
-      </div>
+      </PageContainer>
     </header>
     <main>
-      <section class="shell hero" aria-label="Кодировка документов">
-        <div class="hero-copy">
+      <PageContainer
+        as="section"
+        class="grid grid-cols-1 items-center gap-x-[clamp(1.5rem,5vw,4.5rem)] gap-y-8 pt-[clamp(3rem,8vw,7rem)] pb-8 min-[761px]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)]"
+        aria-label="Кодировка документов"
+      >
+        <div>
           <HeroTitle client:load effect="stagger" />
-          <p class="hero-intro">
+          <p class="my-[1.65rem] max-w-[33rem] text-[clamp(1rem,2vw,1.15rem)] leading-[1.65] text-muted-foreground">
             Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в
             разработке, а заказать кодировку уже можно в личных сообщениях.
           </p>
-          <div class="hero-actions">
+          <div class="flex flex-wrap gap-[0.7rem]">
             {site.contacts.telegram && (
               <a
-                class={buttonVariants({ className: "primary-link" })}
+                class={buttonVariants({ size: "xl", className: "border border-primary" })}
                 href={site.contacts.telegram}
               >
                 <Send size={19} aria-hidden="true" /> Написать в Telegram{" "}
@@ -60,7 +72,7 @@ import "../styles/site.css";
               <a
                 class={buttonVariants({
                   variant: "outline",
-                  className: "outline-link",
+                  size: "xl",
                 })}
                 href={site.contacts.vk}
               >
@@ -72,18 +84,21 @@ import "../styles/site.css";
         </div>
         <BreakButton client:load />
         {site.sections.cases && (
-          <a class="hero-next" href="#cases">
+          <a
+            class="col-span-full flex items-center gap-2 justify-self-start font-mono text-[0.74rem]/normal font-bold text-muted-foreground underline-offset-[0.25em] hover:underline"
+            href="#cases"
+          >
             <ArrowDownRight size={18} aria-hidden="true" /> К выполненным
             работам
           </a>
         )}
-      </section>
+      </PageContainer>
       {site.sections.cases && <CaseList />}
       {site.sections.video && <VideoSection />}
       {site.sections.faq && <Faq />}
     </main>
-    <footer class="site-footer">
-      <div class="shell footer-layout">
+    <footer class="bg-primary py-[1.4rem] text-primary-foreground">
+      <PageContainer class="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-mono text-[0.8rem]/normal font-semibold [&_a]:underline [&_a]:underline-offset-[0.2em]">
         <p>
           © {site.copyrightYear} {site.brand}
         </p>
@@ -95,7 +110,7 @@ import "../styles/site.css";
           .map(({ label, url }) => (
             <a href={url}>{label}</a>
           ))}
-      </div>
+      </PageContainer>
     </footer>
   </body>
 </html>

@@ -112,7 +112,7 @@ test("страница отвечает на четыре вопроса и не
   if (section) {
     assert.equal((section.match(/<summary\b/gu) ?? []).length, 4);
     assert.match(section, /Стоимость рассчитывается индивидуально/u);
-    assert.match(section, /около двух часов/u);
+    assert.match(section, /около\s+двух\s+часов/u);
     assert.match(section, /автоматическая кодировка/u);
     assert.match(section, /научному руководителю/u);
   }

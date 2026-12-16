@@ -23,33 +23,39 @@ export function BreakButton() {
 
   return (
     <Card
-      className="game-card block border-0 shadow-none"
+      className="block rounded-[0.85rem] border-0 bg-primary p-[clamp(1.25rem,3vw,2rem)] text-primary-foreground shadow-none"
       role="complementary"
       aria-labelledby="game-title"
     >
-      <h2 id="game-title">Поддержи запуск</h2>
-      <p className="game-intro">
+      <h2
+        id="game-title"
+        className="text-[clamp(1.7rem,3vw,2.45rem)] leading-none font-[850] tracking-[-0.06em]"
+      >
+        Поддержи запуск
+      </h2>
+      <p className="mt-[0.85rem] mb-[1.35rem] text-[0.95rem] leading-[1.55] text-[#d3d1c6]">
         Онлайн-сервис ещё в разработке. А эту кнопку уже можно сломать.
       </p>
       <MotionConfig reducedMotion="user">
         <MotionButton
           type="button"
-          size="lg"
-          className="break-button"
+          size="xl"
+          variant="accent"
+          className="group relative isolate min-h-[3.25rem] overflow-hidden rounded-[0.5rem] text-left font-[850] focus-visible:outline-primary-foreground aria-disabled:cursor-default aria-disabled:border-[#d8b632] aria-disabled:bg-[#d8b632]"
           aria-disabled={broken}
           initial={false}
-          animate={
-            reducedMotion
-              ? {}
-              : { rotate: broken ? -4 : impact, scale: broken ? 0.96 : 1 }
-          }
+          animate={reducedMotion ? {} : { rotate: broken ? -4 : impact, scale: broken ? 0.96 : 1 }}
           transition={{ type: "spring", stiffness: 430, damping: 16 }}
           onClick={() => setHits((count) => Math.min(count + 1, cracks.length))}
         >
           Сломай кнопку
-          <Hammer size={22} aria-hidden="true" />
+          <Hammer
+            size={22}
+            className="motion-safe:group-hover:group-not-aria-disabled:-rotate-[17deg]"
+            aria-hidden="true"
+          />
           <svg
-            className="cracks"
+            className="pointer-events-none absolute inset-0 -z-10 size-full fill-none stroke-[#8d5b08] [stroke-width:1.5px]"
             viewBox="0 0 226 88"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -67,7 +73,10 @@ export function BreakButton() {
           </svg>
         </MotionButton>
       </MotionConfig>
-      <p className="game-counter" role="status">
+      <p
+        className="mt-[0.9rem] min-h-[1.4em] font-mono text-[0.76rem] leading-[1.4] font-bold text-accent"
+        role="status"
+      >
         {broken
           ? "Спасибо за поддержку!"
           : hits > 0 && (
