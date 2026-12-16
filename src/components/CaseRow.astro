@@ -1,0 +1,13 @@
+---
+interface Props {
+  entry: { name: string; workType: string; aiPercent: number };
+}
+
+const { entry } = Astro.props;
+---
+
+<li class="case-row" tabindex="-1">
+  <strong>{entry.name}</strong>
+  <span class="case-type">{entry.workType}</span>
+  <span class="case-percent"><span class="sr-only">Исходный Процент ИИ: </span>{entry.aiPercent}%</span>
+</li>

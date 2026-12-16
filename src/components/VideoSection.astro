@@ -1,0 +1,27 @@
+---
+import { Maximize, Play, Volume2 } from "lucide-react";
+import { site } from "../data/site";
+import { VideoPlayer } from "./VideoPlayer";
+---
+
+<section class="page-section" id="video" aria-labelledby="video-title">
+  <div class="shell">
+    <p class="eyebrow"><span class="section-mark" aria-hidden="true">/</span> Видео</p>
+    <h2 id="video-title">Как это работает</h2>
+    <div class="video-frame">
+      {site.videoUrl ? (
+        <VideoPlayer src={site.videoUrl} client:visible />
+      ) : (
+        <>
+          <video class="video-empty" playsinline preload="none" aria-labelledby="video-title"></video>
+          <div class="video-controls">
+            <button type="button" disabled aria-label="Воспроизвести"><Play size={22} aria-hidden="true" /></button>
+            <span class="video-track" aria-hidden="true"></span>
+            <button type="button" disabled aria-label="Громкость"><Volume2 size={20} aria-hidden="true" /></button>
+            <button type="button" disabled aria-label="На весь экран"><Maximize size={19} aria-hidden="true" /></button>
+          </div>
+        </>
+      )}
+    </div>
+  </div>
+</section>
