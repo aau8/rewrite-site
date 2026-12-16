@@ -1,4 +1,5 @@
 ---
+import { Badge } from "@/components/ui/badge";
 import type { Case } from "../data/site";
 
 interface Props {
@@ -11,5 +12,5 @@ const { entry } = Astro.props;
 <li class="case-row" tabindex="-1">
   <strong>{entry.name}</strong>
   <span class="case-type">{entry.workType}</span>
-  <span class="case-percent"><span class="sr-only">Исходный Процент ИИ: </span>{entry.aiPercent}%</span>
+  <Badge variant="secondary" className="case-percent border-0"><span class="sr-only">Исходный Процент ИИ: </span>{entry.aiPercent}%</Badge>
 </li>

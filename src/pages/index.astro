@@ -1,5 +1,6 @@
 ---
 import { ArrowDownRight, ArrowUpRight, Send } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { BreakButton } from "../components/BreakButton";
 import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
@@ -14,7 +15,10 @@ import "../styles/site.css";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Кодировка документов по отчёту Антиплагиата. Связаться и узнать стоимость можно в Telegram." />
+    <meta
+      name="description"
+      content="Кодировка документов по отчёту Антиплагиата. Связаться и узнать стоимость можно в Telegram."
+    />
     <link rel="canonical" href={Astro.site} />
     <title>{site.brand} — кодировка документов</title>
   </head>
@@ -22,7 +26,10 @@ import "../styles/site.css";
     <header class="site-header">
       <div class="shell header-layout">
         <a class="wordmark" href="#top" aria-label={`${site.brand} — в начало`}>
-          <span class="brand-mark" aria-hidden="true">[ ]</span>{site.brand}
+          <span class="brand-mark" aria-hidden="true">
+            [ ]
+          </span>
+          {site.brand}
         </a>
         <nav class="site-nav" aria-label="Разделы сайта">
           {site.sections.cases && <a href="#cases">Работы</a>}
@@ -34,23 +41,44 @@ import "../styles/site.css";
     <main>
       <section class="shell hero" aria-label="Кодировка документов">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="status-pip"></span> Сервис кодировки документов</p>
-          <HeroTitle client:load />
-          <p class="hero-intro">Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в разработке, а заказать кодировку уже можно в личных сообщениях.</p>
+          <p class="eyebrow">
+            <span class="status-pip"></span> Сервис кодировки документов
+          </p>
+          <HeroTitle client:load effect="stagger" />
+          <p class="hero-intro">
+            Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в
+            разработке, а заказать кодировку уже можно в личных сообщениях.
+          </p>
           <div class="hero-actions">
             {site.contacts.telegram && (
-              <a class="primary-link" href={site.contacts.telegram}>
-                <Send size={19} aria-hidden="true" /> Написать в Telegram <ArrowUpRight size={17} aria-hidden="true" />
+              <a
+                class={buttonVariants({ className: "primary-link" })}
+                href={site.contacts.telegram}
+              >
+                <Send size={19} aria-hidden="true" /> Написать в Telegram{" "}
+                <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             )}
             {site.contacts.vk && (
-              <a class="outline-link" href={site.contacts.vk}>Написать во ВКонтакте <ArrowUpRight size={17} aria-hidden="true" /></a>
+              <a
+                class={buttonVariants({
+                  variant: "outline",
+                  className: "outline-link",
+                })}
+                href={site.contacts.vk}
+              >
+                Написать во ВКонтакте{" "}
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
             )}
           </div>
         </div>
         <BreakButton client:load />
         {site.sections.cases && (
-          <a class="hero-next" href="#cases"><ArrowDownRight size={18} aria-hidden="true" /> К выполненным работам</a>
+          <a class="hero-next" href="#cases">
+            <ArrowDownRight size={18} aria-hidden="true" /> К выполненным
+            работам
+          </a>
         )}
       </section>
       {site.sections.cases && <CaseList />}
@@ -59,9 +87,17 @@ import "../styles/site.css";
     </main>
     <footer class="site-footer">
       <div class="shell footer-layout">
-        <p>© {site.copyrightYear} {site.brand}</p>
-        {site.contacts.studio && <a href={site.contacts.studio}>Создано и поддерживается студией</a>}
-        {site.contacts.social.filter(({ url }) => url).map(({ label, url }) => <a href={url}>{label}</a>)}
+        <p>
+          © {site.copyrightYear} {site.brand}
+        </p>
+        {site.contacts.studio && (
+          <a href={site.contacts.studio}>Создано и поддерживается студией</a>
+        )}
+        {site.contacts.social
+          .filter(({ url }) => url)
+          .map(({ label, url }) => (
+            <a href={url}>{label}</a>
+          ))}
       </div>
     </footer>
   </body>

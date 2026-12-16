@@ -67,7 +67,10 @@ test("посетитель видит предложение и может ср�
   for (const [id, enabled] of Object.entries(site.sections)) {
     assert.equal(header.includes(`href="#${id}"`), enabled);
   }
-  assert.match(html, /<h1\b[\s\S]*?Устал исправлять ИИ[\s\S]*?в дипломе\?/u);
+  const headline = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/u)?.[1];
+  assert.ok(headline);
+  const headlineText = headline.replace(/<br\s*\/?>/giu, " ").replace(/<[^>]+>/gu, "");
+  assert.match(headlineText, /Устал исправлять ИИ\s+в дипломе\?/u);
   assert.match(html, /<a\b[^>]*href="https:\/\/t\.me\/aau_8"/u);
 });
 

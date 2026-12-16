@@ -1,5 +1,6 @@
 ---
 import { Maximize, Play, Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { site } from "../data/site";
 import { VideoPlayer } from "./VideoPlayer";
 ---
@@ -15,10 +16,10 @@ import { VideoPlayer } from "./VideoPlayer";
         <>
           <video class="video-empty" playsinline preload="none" aria-labelledby="video-title"></video>
           <div class="video-controls">
-            <button type="button" disabled aria-label="Воспроизвести"><Play size={22} aria-hidden="true" /></button>
+            <Button type="button" variant="ghost" size="icon-sm" disabled aria-label="Воспроизвести"><Play size={22} aria-hidden="true" /></Button>
             <span class="video-track" aria-hidden="true"></span>
-            <button type="button" disabled aria-label="Громкость"><Volume2 size={20} aria-hidden="true" /></button>
-            <button type="button" disabled aria-label="На весь экран"><Maximize size={19} aria-hidden="true" /></button>
+            <Button type="button" variant="ghost" size="icon-sm" disabled aria-label="Громкость"><Volume2 size={20} aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" disabled aria-label="На весь экран"><Maximize size={19} aria-hidden="true" /></Button>
           </div>
         </>
       )}

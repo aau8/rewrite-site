@@ -1,7 +1,11 @@
 import { MotionConfig, motion } from "framer-motion";
 import { Hammer } from "lucide-react";
 import { useState } from "react";
-import { useReducedMotion } from "./useReducedMotion";
+import { useMedia } from "react-use";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
+const MotionButton = motion.create(Button);
 
 const cracks = [
   "M 72 0 L 81 19 L 68 33",
@@ -13,18 +17,23 @@ const cracks = [
 
 export function BreakButton() {
   const [hits, setHits] = useState(0);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)", false);
   const broken = hits === cracks.length;
   const impact = hits ? (hits % 2 ? -1 : 1) : 0;
 
   return (
-    <aside className="game-card" aria-labelledby="game-title">
+    <Card
+      className="game-card block border-0 shadow-none"
+      role="complementary"
+      aria-labelledby="game-title"
+    >
       <p className="eyebrow game-marker">Бонус первого экрана</p>
       <h2 id="game-title">Поддержи запуск</h2>
       <p className="game-intro">Онлайн-сервис ещё в разработке. А эту кнопку уже можно сломать.</p>
       <MotionConfig reducedMotion="user">
-        <motion.button
+        <MotionButton
           type="button"
+          size="lg"
           className="break-button"
           aria-disabled={broken}
           initial={false}
@@ -51,7 +60,7 @@ export function BreakButton() {
               />
             ))}
           </svg>
-        </motion.button>
+        </MotionButton>
       </MotionConfig>
       <p className="game-counter" role="status">
         {broken
@@ -62,6 +71,6 @@ export function BreakButton() {
               </span>
             )}
       </p>
-    </aside>
+    </Card>
   );
 }

@@ -1,5 +1,6 @@
 ---
 import { ArrowDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { site } from "../data/site";
 import CaseRow from "./CaseRow.astro";
 
@@ -24,9 +25,9 @@ const batches = Array.from({ length: Math.ceil((site.cases.length - initialCases
     </div>
     {batches.length > 0 && (
       <>
-        <button type="button" class="outline-link case-more" data-case-more aria-controls="case-entries">
+        <Button type="button" variant="outline" className="outline-link case-more" data-case-more="true" aria-controls="case-entries">
           Посмотреть ещё <ArrowDown size={16} aria-hidden="true" />
-        </button>
+        </Button>
         {batches.map((batch) => (
           <template data-case-batch>
             {batch.map((entry) => <CaseRow entry={entry} />)}

@@ -9,21 +9,24 @@
     "start": "node ./dist/server/entry.mjs",
     "typecheck": "astro check",
     "lint": "oxlint",
-    "format": "oxfmt astro.config.mjs postcss.config.mjs package.json tsconfig.json src tests",
-    "format:check": "oxfmt --check astro.config.mjs postcss.config.mjs package.json tsconfig.json src tests",
+    "format": "oxfmt astro.config.mjs postcss.config.mjs components.json package.json tsconfig.json src tests",
+    "format:check": "oxfmt --check astro.config.mjs postcss.config.mjs components.json package.json tsconfig.json src tests",
     "test": "pnpm run build && node --test"
   },
   "dependencies": {
     "@astrojs/node": "11.1.14",
     "@astrojs/react": "^7.1.9",
+    "@radix-ui/react-slot": "^1.5.3",
     "@videojs/react": "10.3.0",
     "astro": "7.4.13",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.23.12",
     "lucide-react": "1.7.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-use": "^17.6.1",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {

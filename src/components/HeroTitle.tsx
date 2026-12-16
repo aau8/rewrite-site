@@ -1,37 +1,101 @@
-import { MotionConfig, motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import { useReducedMotion } from "./useReducedMotion";
+import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
+import { useState } from "react";
+import { useInterval, useMedia } from "react-use";
 
 const phrases = ["в дипломе", "в ВКР", "в реферате", "в статье", "в диссертации"];
 
-export function HeroTitle() {
-  const reducedMotion = useReducedMotion();
+const effects = {
+  slide: {
+    initial: { opacity: 0, y: "100%" },
+    animate: { opacity: 1, y: "0%" },
+    exit: { opacity: 0, y: "-100%" },
+  },
+  blur: {
+    initial: { opacity: 0, filter: "blur(8px)", y: 5 },
+    animate: { opacity: 1, filter: "blur(0px)", y: 0 },
+    exit: { opacity: 0, filter: "blur(8px)", y: -5 },
+  },
+  fade: {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+  },
+  flip: {
+    initial: { opacity: 0, rotateX: -90 },
+    animate: { opacity: 1, rotateX: 0 },
+    exit: { opacity: 0, rotateX: 90 },
+  },
+  stagger: {
+    initial: {},
+    animate: {
+      transition: { staggerChildren: 0.035 },
+    },
+    exit: {
+      transition: { staggerChildren: 0.02 },
+    },
+  },
+} satisfies Record<string, Variants>;
+
+const characterVariants: Variants = {
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -14 },
+};
+
+type Effect = keyof typeof effects;
+
+interface HeroTitleProps {
+  effect?: Effect;
+}
+
+export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)", false);
   const [index, setIndex] = useState(0);
 
-  useEffect(() => {
-    if (reducedMotion) return;
-    const timer = window.setInterval(() => {
+  useInterval(
+    () => {
       setIndex((previous) => (previous + 1) % phrases.length);
-    }, 3_000);
-    return () => window.clearInterval(timer);
-  }, [reducedMotion]);
+    },
+    reducedMotion ? null : 3_000,
+  );
 
   const active = reducedMotion ? 0 : index;
+  const phrase = `${phrases[active]}?`;
 
   return (
     <MotionConfig reducedMotion="user">
-      <h1 className="hero-title">
-        {"Устал исправлять ИИ "}
+      <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
+        Устал исправлять ИИ
         <br />
-        <motion.span
-          key={active}
-          className="hero-title-accent"
-          initial={active === 0 ? false : { opacity: 0.6, y: 7 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-        >
-          {`${phrases[active]}?`}
-        </motion.span>
+        <span className="inline-grid overflow-hidden align-bottom [perspective:500px]">
+          <AnimatePresence initial={false} mode="sync">
+            <motion.span
+              key={active}
+              className="col-start-1 row-start-1 inline-block origin-center whitespace-nowrap text-violet-500 will-change-[transform,opacity,filter]"
+              variants={effects[effect]}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={{
+                duration: 0.45,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              {effect === "stagger"
+                ? Array.from(phrase).map((char, i) => (
+                    <motion.span
+                      key={i}
+                      variants={characterVariants}
+                      className="inline-block whitespace-pre"
+                      transition={{ duration: 0.3 }}
+                    >
+                      {char}
+                    </motion.span>
+                  ))
+                : phrase}
+            </motion.span>
+          </AnimatePresence>
+        </span>
       </h1>
     </MotionConfig>
   );
