@@ -1,6 +1,7 @@
-import { MotionConfig, motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { Hammer } from "lucide-react";
 import { useState } from "react";
+import { useReducedMotion } from "./useReducedMotion";
 
 const cracks = [
   "M 72 0 L 81 19 L 68 33",
@@ -53,7 +54,13 @@ export function BreakButton() {
         </motion.button>
       </MotionConfig>
       <p className="game-counter" role="status">
-        {broken ? "Спасибо за поддержку!" : `Нажатия: ${hits} / ${cracks.length}`}
+        {broken
+          ? "Спасибо за поддержку!"
+          : hits > 0 && (
+              <span className="sr-only">
+                Удар {hits} из {cracks.length}
+              </span>
+            )}
       </p>
     </aside>
   );

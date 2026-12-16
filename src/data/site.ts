@@ -1,4 +1,4 @@
-type Case = {
+export type Case = {
   name: string;
   workType: string;
   aiPercent: number;

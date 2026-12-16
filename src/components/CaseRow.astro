@@ -1,6 +1,8 @@
 ---
+import type { Case } from "../data/site";
+
 interface Props {
-  entry: { name: string; workType: string; aiPercent: number };
+  entry: Case;
 }
 
 const { entry } = Astro.props;
