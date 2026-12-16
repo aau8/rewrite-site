@@ -6,31 +6,49 @@ import CaseRow from "./CaseRow.astro";
 
 const pageSize = 5;
 const initialCases = site.cases.slice(0, pageSize);
-const batches = Array.from({ length: Math.ceil((site.cases.length - initialCases.length) / pageSize) }, (_, index) =>
-  site.cases.slice((index + 1) * pageSize, (index + 2) * pageSize),
+const batches = Array.from(
+  { length: Math.ceil((site.cases.length - initialCases.length) / pageSize) },
+  (_, index) =>
+    site.cases.slice((index + 1) * pageSize, (index + 2) * pageSize),
 );
 ---
 
 <section class="page-section" id="cases" aria-labelledby="cases-title">
   <div class="shell">
-    <p class="eyebrow"><span class="section-mark" aria-hidden="true">/</span> Кейсы</p>
     <h2 id="cases-title">Последние выполненные работы</h2>
     <div class="case-table">
       <div class="case-head case-row" aria-hidden="true">
-        <span>Имя</span><span>Тип работы</span><span>Исходный Процент ИИ</span>
+        <span>Имя</span>
+        <span>Тип работы</span>
+        <span>Исходный Процент ИИ</span>
       </div>
-      <ol class="case-entries" id="case-entries" aria-label="Последние выполненные работы" role="list">
-        {initialCases.map((entry) => <CaseRow entry={entry} />)}
+      <ol
+        class="case-entries"
+        id="case-entries"
+        aria-label="Последние выполненные работы"
+        role="list"
+      >
+        {initialCases.map((entry) => (
+          <CaseRow entry={entry} />
+        ))}
       </ol>
     </div>
     {batches.length > 0 && (
       <>
-        <Button type="button" variant="outline" className="outline-link case-more" data-case-more="true" aria-controls="case-entries">
+        <Button
+          type="button"
+          variant="outline"
+          className="outline-link case-more"
+          data-case-more="true"
+          aria-controls="case-entries"
+        >
           Посмотреть ещё <ArrowDown size={16} aria-hidden="true" />
         </Button>
         {batches.map((batch) => (
           <template data-case-batch>
-            {batch.map((entry) => <CaseRow entry={entry} />)}
+            {batch.map((entry) => (
+              <CaseRow entry={entry} />
+            ))}
           </template>
         ))}
       </>
@@ -41,7 +59,9 @@ const batches = Array.from({ length: Math.ceil((site.cases.length - initialCases
 <script>
   const more = document.querySelector<HTMLButtonElement>("[data-case-more]");
   const entries = document.getElementById("case-entries");
-  const batches = Array.from(document.querySelectorAll<HTMLTemplateElement>("[data-case-batch]"));
+  const batches = Array.from(
+    document.querySelectorAll<HTMLTemplateElement>("[data-case-batch]"),
+  );
 
   if (more && entries) {
     more.addEventListener("click", () => {

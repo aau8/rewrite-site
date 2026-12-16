@@ -27,9 +27,10 @@ export function BreakButton() {
       role="complementary"
       aria-labelledby="game-title"
     >
-      <p className="eyebrow game-marker">Бонус первого экрана</p>
       <h2 id="game-title">Поддержи запуск</h2>
-      <p className="game-intro">Онлайн-сервис ещё в разработке. А эту кнопку уже можно сломать.</p>
+      <p className="game-intro">
+        Онлайн-сервис ещё в разработке. А эту кнопку уже можно сломать.
+      </p>
       <MotionConfig reducedMotion="user">
         <MotionButton
           type="button"
@@ -37,7 +38,11 @@ export function BreakButton() {
           className="break-button"
           aria-disabled={broken}
           initial={false}
-          animate={reducedMotion ? {} : { rotate: broken ? -4 : impact, scale: broken ? 0.96 : 1 }}
+          animate={
+            reducedMotion
+              ? {}
+              : { rotate: broken ? -4 : impact, scale: broken ? 0.96 : 1 }
+          }
           transition={{ type: "spring", stiffness: 430, damping: 16 }}
           onClick={() => setHits((count) => Math.min(count + 1, cracks.length))}
         >

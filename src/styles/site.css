@@ -137,15 +137,6 @@ button {
   gap: 2rem clamp(1.5rem, 5vw, 4.5rem);
   padding-block: clamp(3rem, 8vw, 7rem) 2rem;
 }
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0 0 1.25rem;
-  font: 700 0.73rem/1.5 var(--mono);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
 .status-pip {
   width: 0.62rem;
   height: 0.62rem;

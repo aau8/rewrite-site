@@ -6,30 +6,52 @@ import { site } from "../data/site";
 <section class="page-section" id="faq" aria-labelledby="faq-title">
   <div class="shell faq-layout">
     <div>
-      <p class="eyebrow"><span class="section-mark" aria-hidden="true">/</span> Вопросы и ответы</p>
       <h2 id="faq-title">FAQ</h2>
     </div>
     <div class="faq-list">
       <details>
-        <summary>Сколько стоит кодировка? <Plus size={19} aria-hidden="true" /></summary>
+        <summary>
+          Сколько стоит кодировка? <Plus size={19} aria-hidden="true" />
+        </summary>
         <p>
           Стоимость рассчитывается индивидуально.
-          {site.contacts.telegram && <Fragment> <a href={site.contacts.telegram}>Напишите в Telegram</a>:</Fragment>}
-          пришлите ссылку на проверку в Антиплагиате и документ либо укажите текстом
-          Процент ИИ и количество страниц.
+          {site.contacts.telegram && (
+            <Fragment>
+              {" "}
+              <a href={site.contacts.telegram}>Напишите в Telegram</a>:
+            </Fragment>
+          )}
+          пришлите ссылку на проверку в Антиплагиате и документ либо укажите
+          текстом Процент ИИ и количество страниц.
         </p>
       </details>
       <details>
-        <summary>Сколько времени занимает кодировка? <Plus size={19} aria-hidden="true" /></summary>
-        <p>Срок зависит от объёма работы. В среднем кодировка занимает около двух часов.</p>
+        <summary>
+          Сколько времени занимает кодировка?{" "}
+          <Plus size={19} aria-hidden="true" />
+        </summary>
+        <p>
+          Срок зависит от объёма работы. В среднем кодировка занимает около двух
+          часов.
+        </p>
       </details>
       <details>
-        <summary>Какая кодировка используется? <Plus size={19} aria-hidden="true" /></summary>
-        <p>Используется автоматическая кодировка. Ручной рерайт не выполняется.</p>
+        <summary>
+          Какая кодировка используется? <Plus size={19} aria-hidden="true" />
+        </summary>
+        <p>
+          Используется автоматическая кодировка. Ручной рерайт не выполняется.
+        </p>
       </details>
       <details>
-        <summary>Можно ли отправить работу научному руководителю? <Plus size={19} aria-hidden="true" /></summary>
-        <p>Если есть возможность, отправляйте научному руководителю исходную работу, а отчёт после кодировки — отдельно, если он нужен.</p>
+        <summary>
+          Можно ли отправить работу научному руководителю?{" "}
+          <Plus size={19} aria-hidden="true" />
+        </summary>
+        <p>
+          Если есть возможность, отправляйте научному руководителю исходную
+          работу, а отчёт после кодировки — отдельно, если он нужен.
+        </p>
       </details>
     </div>
   </div>
