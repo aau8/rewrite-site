@@ -1,8 +1,19 @@
-import { AnimatePresence, MotionConfig, motion, type Variants } from "framer-motion";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  type Variants,
+} from "framer-motion";
 import { useState } from "react";
 import { useInterval, useMedia } from "react-use";
 
-const phrases = ["в дипломе", "в ВКР", "в реферате", "в статье", "в диссертации"];
+const phrases = [
+  "в дипломе",
+  "в ВКР",
+  "в реферате",
+  "в статье",
+  "в диссертации",
+];
 
 const effects = {
   slide: {
@@ -64,8 +75,8 @@ export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
-        Устал исправлять ИИ
+      <h1 className="text-4xl font-bold tracking-tight md:text-6xl text-center">
+        Устали исправлять ИИ
         <br />
         <span className="inline-grid overflow-hidden align-bottom [perspective:500px]">
           <AnimatePresence initial={false} mode="sync">

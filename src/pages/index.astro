@@ -1,7 +1,6 @@
 ---
-import { ArrowDownRight, ArrowUpRight, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { BreakButton } from "../components/BreakButton";
 import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
 import { HeroTitle } from "../components/HeroTitle";
@@ -13,7 +12,10 @@ import "../styles/site.css";
 ---
 
 <!doctype html>
-<html lang="ru" class="scroll-pt-15 has-[#site-menu:modal]:overflow-hidden min-[761px]:scroll-pt-18">
+<html
+  lang="ru"
+  class="scroll-pt-15 has-[#site-menu:modal]:overflow-hidden min-[761px]:scroll-pt-18"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,54 +26,73 @@ import "../styles/site.css";
     <link rel="canonical" href={Astro.site} />
     <title>{site.brand} — кодировка документов</title>
   </head>
-  <body id="top" class="min-w-[280px] bg-background font-sans text-foreground scheme-light">
+  <body
+    id="top"
+    class="min-w-[280px] bg-background font-sans text-foreground scheme-light"
+  >
     <SiteHeader />
     <main>
       <PageContainer
         as="section"
-        class="grid grid-cols-1 items-center gap-x-[clamp(1.5rem,5vw,4.5rem)] gap-y-8 pt-[clamp(3rem,8vw,7rem)] pb-8 min-[761px]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)]"
+        class="pt-[clamp(3rem,8vw,7rem)] pb-20 flex flex-col items-center"
         aria-label="Кодировка документов"
       >
-        <div>
-          <HeroTitle client:load effect="stagger" />
-          <p class="my-[1.65rem] max-w-[33rem] text-[clamp(1rem,2vw,1.15rem)] leading-[1.65] text-muted-foreground">
-            Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в
-            разработке, а заказать кодировку уже можно в личных сообщениях.
-          </p>
-          <div class="flex flex-wrap gap-[0.7rem]">
-            {site.contacts.telegram && (
-              <a
-                class={buttonVariants({ size: "xl", className: "border border-primary" })}
-                href={site.contacts.telegram}
-              >
-                <Send size={19} aria-hidden="true" /> Написать в Telegram{" "}
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </a>
-            )}
-            {site.contacts.vk && (
+        <HeroTitle client:load effect="stagger" />
+        <p class="my-[1.6rem] max-w-[33rem] text-[clamp(1rem,2vw,1.1rem)] text-muted-foreground text-center">
+          Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в
+          разработке, а заказать кодировку уже можно в личных сообщениях.
+        </p>
+        <div class="flex flex-wrap gap-[0.7rem]">
+          {site.contacts.telegram && (
+            <div class="flex items-center gap-3">
+              Написать в
               <a
                 class={buttonVariants({
-                  variant: "outline",
                   size: "xl",
+                  className:
+                    "bg-white! rounded-full! text-primary! border border-gray-200 text-base! py-1.5! px-5! hover:-translate-y-1 hover:shadow-xl duration-150! transition-all!",
                 })}
-                href={site.contacts.vk}
+                href={site.contacts.telegram}
               >
-                Написать во ВКонтакте{" "}
-                <ArrowUpRight size={17} aria-hidden="true" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  xmlns:xlink="http://www.w3.org/1999/xlink"
+                  viewBox="0 0 240.1 240.1"
+                  class="w-[28px] h-[28px] min-w-[28px]"
+                >
+                  <linearGradient
+                    id="Oval_1_"
+                    gradientUnits="userSpaceOnUse"
+                    x1="-838.041"
+                    y1="660.581"
+                    x2="-838.041"
+                    y2="660.3427"
+                    gradientTransform="matrix(1000 0 0 -1000 838161 660581)"
+                  >
+                    <stop offset="0" style="stop-color:#2AABEE" />
+                    <stop offset="1" style="stop-color:#229ED9" />
+                  </linearGradient>
+                  <circle
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    fill="url(#Oval_1_)"
+                    cx="120.1"
+                    cy="120.1"
+                    r="120.1"
+                  />
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    fill="#FFFFFF"
+                    d="M54.3,118.8c35-15.2,58.3-25.3,70-30.2 c33.3-13.9,40.3-16.3,44.8-16.4c1,0,3.2,0.2,4.7,1.4c1.2,1,1.5,2.3,1.7,3.3s0.4,3.1,0.2,4.7c-1.8,19-9.6,65.1-13.6,86.3 c-1.7,9-5,12-8.2,12.3c-7,0.6-12.3-4.6-19-9c-10.6-6.9-16.5-11.2-26.8-18c-11.9-7.8-4.2-12.1,2.6-19.1c1.8-1.8,32.5-29.8,33.1-32.3 c0.1-0.3,0.1-1.5-0.6-2.1c-0.7-0.6-1.7-0.4-2.5-0.2c-1.1,0.2-17.9,11.4-50.6,33.5c-4.8,3.3-9.1,4.9-13,4.8 c-4.3-0.1-12.5-2.4-18.7-4.4c-7.5-2.4-13.5-3.7-13-7.9C45.7,123.3,48.7,121.1,54.3,118.8z"
+                  />
+                </svg>
+                Telegram{" "}
               </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-        <BreakButton client:load />
-        {site.sections.cases && (
-          <a
-            class="col-span-full flex items-center gap-2 justify-self-start font-mono text-[0.74rem]/normal font-bold text-muted-foreground underline-offset-[0.25em] hover:underline"
-            href="#cases"
-          >
-            <ArrowDownRight size={18} aria-hidden="true" /> К выполненным
-            работам
-          </a>
-        )}
+        <!-- <BreakButton client:load /> -->
       </PageContainer>
       {site.sections.cases && <CaseList />}
       {site.sections.video && <VideoSection />}

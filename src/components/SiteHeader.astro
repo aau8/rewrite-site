@@ -14,13 +14,14 @@ const linkStyle =
   "rounded-md font-bold underline-offset-4 hover:underline aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground aria-[current=location]:underline";
 ---
 
-<header id="site-header" class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18">
-  <div class="pointer-events-auto bg-accent">
-    <PageContainer
-      class="flex h-15 items-center justify-between gap-2 min-[761px]:h-18 min-[761px]:group-data-[compact]:h-15 motion-safe:transition-[height]"
-    >
+<header
+  id="site-header"
+  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem]"
+>
+  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs">
+    <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15 min-[761px]:group-data-[compact]:h-15 motion-safe:transition-[height]">
       <a
-        class="inline-flex items-center gap-2.5 text-[1.38rem] font-black tracking-[-0.055em] whitespace-nowrap"
+        class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
         href="#top"
         aria-label={`${site.brand} — в начало`}
       >
@@ -32,63 +33,76 @@ const linkStyle =
         </span>
         {site.brand}
       </a>
-      {
-        links.length > 0 && (
-          <>
-            <nav class="hidden items-center gap-8 text-base min-[761px]:flex" aria-label="Разделы сайта">
-              {links.map(({ id, label }) => (
-                <a class:list={[linkStyle, "px-2.5 py-2 whitespace-nowrap"]} href={`#${id}`} data-section-link>
-                  {label}
-                </a>
-              ))}
-            </nav>
-            <button
-              type="button"
-              class:list={[buttonVariants({ variant: "secondary" }), "h-11 shrink-0 px-3 min-[761px]:hidden"]}
-              aria-controls="site-menu"
-              aria-haspopup="dialog"
-              aria-expanded="false"
-            >
-              <Menu aria-hidden="true" /> Меню
-            </button>
-          </>
-        )
-      }
-    </PageContainer>
-  </div>
-  {
-    links.length > 0 && (
-      <dialog
-        id="site-menu"
-        class="pointer-events-auto fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(22rem,85%)] max-w-none overscroll-contain bg-background text-foreground shadow-xl backdrop:bg-foreground/50 motion-safe:transition-transform motion-safe:starting:translate-x-full"
-        aria-labelledby="site-menu-title"
-      >
-        <div class="flex min-h-full flex-col gap-5 p-4">
-          <div class="flex items-center justify-between gap-4">
-            <h2 id="site-menu-title" class="text-xl font-black">
-              Разделы сайта
-            </h2>
-            <form method="dialog">
-              <button
-                type="submit"
-                class:list={[buttonVariants({ variant: "outline", size: "icon" }), "size-11"]}
-                aria-label="Закрыть меню"
-              >
-                <X aria-hidden="true" />
-              </button>
-            </form>
-          </div>
-          <nav class="grid gap-1" aria-labelledby="site-menu-title">
+      {links.length > 0 && (
+        <>
+          <nav
+            class="hidden items-center gap-4 text-base min-[761px]:flex"
+            aria-label="Разделы сайта"
+          >
             {links.map(({ id, label }) => (
-              <a class:list={[linkStyle, "min-h-11 px-3 py-2.5 text-base"]} href={`#${id}`} data-section-link>
+              <a
+                class:list={[linkStyle, "px-2.5 py-2 whitespace-nowrap"]}
+                href={`#${id}`}
+                data-section-link
+              >
                 {label}
               </a>
             ))}
           </nav>
+          <button
+            type="button"
+            class:list={[
+              // buttonVariants({ variant: "ghost" }),
+              "h-11 shrink-0 px-3 min-[761px]:hidden cursor-pointer",
+            ]}
+            aria-controls="site-menu"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          >
+            <Menu aria-hidden="true" />
+          </button>
+        </>
+      )}
+    </PageContainer>
+  </div>
+  {links.length > 0 && (
+    <dialog
+      id="site-menu"
+      class="pointer-events-auto fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(22rem,85%)] max-w-none overscroll-contain bg-background text-foreground shadow-xl backdrop:bg-foreground/50 motion-safe:transition-transform motion-safe:starting:translate-x-full"
+      aria-labelledby="site-menu-title"
+    >
+      <div class="flex min-h-full flex-col gap-5 p-4">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="site-menu-title" class="text-xl font-black">
+            Разделы сайта
+          </h2>
+          <form method="dialog">
+            <button
+              type="submit"
+              class:list={[
+                buttonVariants({ variant: "outline", size: "icon" }),
+                "size-11",
+              ]}
+              aria-label="Закрыть меню"
+            >
+              <X aria-hidden="true" />
+            </button>
+          </form>
         </div>
-      </dialog>
-    )
-  }
+        <nav class="grid gap-1" aria-labelledby="site-menu-title">
+          {links.map(({ id, label }) => (
+            <a
+              class:list={[linkStyle, "min-h-11 px-3 py-2.5 text-base"]}
+              href={`#${id}`}
+              data-section-link
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </dialog>
+  )}
 </header>
 
 <script>
@@ -100,8 +114,12 @@ const linkStyle =
   function initHeader(header: HTMLElement) {
     const root = document.documentElement;
     const dialog = header.querySelector<HTMLDialogElement>("#site-menu");
-    const trigger = header.querySelector<HTMLButtonElement>('[aria-controls="site-menu"]');
-    const links = [...header.querySelectorAll<HTMLAnchorElement>("[data-section-link]")];
+    const trigger = header.querySelector<HTMLButtonElement>(
+      '[aria-controls="site-menu"]',
+    );
+    const links = [
+      ...header.querySelectorAll<HTMLAnchorElement>("[data-section-link]"),
+    ];
     const destinations = [...new Set(links.map((link) => link.hash.slice(1)))]
       .map((id) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
@@ -113,7 +131,8 @@ const linkStyle =
       if (id === activeId) return;
       activeId = id;
       for (const link of links) {
-        if (link.hash === `#${id}`) link.setAttribute("aria-current", "location");
+        if (link.hash === `#${id}`)
+          link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
       }
     }
@@ -130,13 +149,19 @@ const linkStyle =
         anchor = null;
       }
 
-      const atEnd = scrollY > 0 && root.scrollHeight - scrollY - innerHeight <= 1;
-      const scrollPadding = Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      const atEnd =
+        scrollY > 0 && root.scrollHeight - scrollY - innerHeight <= 1;
+      const scrollPadding =
+        Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
       let current: string | null = null;
       for (const section of destinations) {
         const { top, bottom } = section.getBoundingClientRect();
-        const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-        if (top <= scrollPadding + margin + 1 || (atEnd && top < innerHeight && bottom > scrollPadding)) {
+        const margin =
+          Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+        if (
+          top <= scrollPadding + margin + 1 ||
+          (atEnd && top < innerHeight && bottom > scrollPadding)
+        ) {
           current = section.id;
         }
       }
@@ -166,7 +191,9 @@ const linkStyle =
         dialog.showModal();
         trigger.setAttribute("aria-expanded", "true");
       });
-      dialog.addEventListener("close", () => trigger.setAttribute("aria-expanded", "false"));
+      dialog.addEventListener("close", () =>
+        trigger.setAttribute("aria-expanded", "false"),
+      );
       let pressedBackdrop = false;
       dialog.addEventListener("pointerdown", (event) => {
         pressedBackdrop = event.target === dialog;
@@ -178,19 +205,24 @@ const linkStyle =
       desktop.addEventListener("change", () => {
         if (desktop.matches && dialog.open) {
           dialog.close();
-          header.querySelector<HTMLAnchorElement>('a[href="#top"]')?.focus({ preventScroll: true });
+          header
+            .querySelector<HTMLAnchorElement>('a[href="#top"]')
+            ?.focus({ preventScroll: true });
         }
       });
     }
 
     for (const link of links) {
       link.addEventListener("click", (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
         if (dialog?.open && dialog.contains(link)) dialog.close();
         selectAnchor(link.hash);
       });
     }
-    header.querySelector('a[href="#top"]')?.addEventListener("click", () => selectAnchor("#top"));
+    header
+      .querySelector('a[href="#top"]')
+      ?.addEventListener("click", () => selectAnchor("#top"));
     window.addEventListener("hashchange", () => selectAnchor(location.hash));
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);

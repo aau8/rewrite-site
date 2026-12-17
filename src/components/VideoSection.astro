@@ -7,7 +7,11 @@ import SectionHeading from "./SectionHeading.astro";
 import { VideoPlayer } from "./VideoPlayer";
 ---
 
-<section class="scroll-mt-6 border-t border-border py-section" id="video" aria-labelledby="video-title">
+<section
+  class="scroll-mt-6 py-section"
+  id="video"
+  aria-labelledby="video-title"
+>
   <PageContainer>
     <SectionHeading id="video-title" title="Как это работает" />
     <div class="relative aspect-video overflow-hidden rounded-[0.75rem] bg-primary [&_video]:block [&_video]:aspect-video [&_video]:w-full [&_video]:object-contain">
@@ -15,7 +19,11 @@ import { VideoPlayer } from "./VideoPlayer";
         <VideoPlayer src={site.videoUrl} client:visible />
       ) : (
         <>
-          <video playsinline preload="none" aria-labelledby="video-title"></video>
+          <video
+            playsinline
+            preload="none"
+            aria-labelledby="video-title"
+          ></video>
           <div class="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-[#20201c] px-4 py-[0.65rem] [&_button:disabled]:text-[#a4a39c] [&_button:disabled]:opacity-100">
             <Button
               type="button"
@@ -26,7 +34,10 @@ import { VideoPlayer } from "./VideoPlayer";
             >
               <Play size={22} aria-hidden="true" />
             </Button>
-            <span class="h-1 flex-1 rounded-full bg-[#50504a]" aria-hidden="true"></span>
+            <span
+              class="h-1 flex-1 rounded-full bg-[#50504a]"
+              aria-hidden="true"
+            ></span>
             <Button
               type="button"
               variant="ghost"
