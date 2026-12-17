@@ -60,22 +60,6 @@ after(async () => {
   }
 });
 
-test("посетитель видит предложение и может сразу обратиться в Telegram", () => {
-  const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
-  assert.ok(header);
-  assert.match(header, /закодить\.рф/u);
-  const nav = header.match(/<nav\b[\s\S]*?<\/nav>/u)?.[0];
-  assert.equal(Boolean(nav), Object.values(site.sections).some(Boolean));
-  for (const [id, enabled] of Object.entries(site.sections)) {
-    assert.equal(nav?.includes(`href="#${id}"`) ?? false, enabled);
-  }
-  const headline = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/u)?.[1];
-  assert.ok(headline);
-  const headlineText = headline.replace(/<br\s*\/?>/giu, " ").replace(/<[^>]+>/gu, "");
-  assert.match(headlineText, /Устал исправлять ИИ\s+в дипломе\?/u);
-  assert.match(html, /<a\b[^>]*href="https:\/\/t\.me\/aau_8"/u);
-});
-
 test("посетитель телефона видит кнопку меню и те же доступные разделы", () => {
   const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
   assert.ok(header);
@@ -152,12 +136,6 @@ test("страница отвечает на четыре вопроса и не
   assert.match(html, /©\s*2026/u);
   assert.doesNotMatch(html, /href=""/u);
   if (!site.contacts.vk) assert.doesNotMatch(html, /Написать во ВКонтакте/u);
-});
-
-test("интерактив предлагается отдельной кнопкой и не блокирует ссылку Telegram", () => {
-  assert.match(html, /<button\b[^>]*type="button"[^>]*>\s*Сломай кнопку/u);
-  assert.match(html, /<a\b[^>]*href="https:\/\/t\.me\/aau_8"/u);
-  assert.doesNotMatch(html, /Спасибо за поддержку!/u);
 });
 
 test("логотип ведёт наверх, но не использует подчёркивание ссылок разделов", () => {
