@@ -155,3 +155,9 @@ test("интерактив предлагается отдельной кноп�
   assert.match(html, /<a\b[^>]*href="https:\/\/t\.me\/aau_8"/u);
   assert.doesNotMatch(html, /Спасибо за поддержку!/u);
 });
+
+test("логотип ведёт наверх, но не использует подчёркивание ссылок разделов", () => {
+  const logo = html.match(/<a\b[^>]*href="#top"[^>]*>[\s\S]*?<\/a>/u)?.[0];
+  assert.ok(logo);
+  assert.doesNotMatch(logo, /group\/header-link|--header-underline/u);
+});

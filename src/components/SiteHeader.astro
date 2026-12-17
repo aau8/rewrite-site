@@ -22,7 +22,7 @@ const linkLabelStyle =
   <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-xl motion-safe:transition-shadow motion-safe:duration-300">
     <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15">
       <a
-        class="group/header-link inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
+        class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
         href="#top"
         aria-label={`${site.brand} — в начало`}
       >
@@ -32,7 +32,7 @@ const linkLabelStyle =
         >
           [ ]
         </span>
-        <span class={linkLabelStyle}>{site.brand}</span>
+        <span>{site.brand}</span>
       </a>
       {links.length > 0 && (
         <>
@@ -143,6 +143,12 @@ const linkLabelStyle =
       const { scrollY, innerHeight } = window;
       header.toggleAttribute("data-scrolled", scrollY > 20);
 
+      if (scrollY <= 0) {
+        anchor = null;
+        highlight(null);
+        return;
+      }
+
       // Keep native anchor selection at its landing position, even if the page cannot scroll farther.
       if (anchor) {
         anchor.scrollY ??= scrollY;
@@ -228,6 +234,7 @@ const linkLabelStyle =
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
     new ResizeObserver(scheduleUpdate).observe(document.body);
-    selectAnchor(location.hash);
+    // A restored URL can still contain a section hash when the page opens at the top.
+    scheduleUpdate();
   }
 </script>
