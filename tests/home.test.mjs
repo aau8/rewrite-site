@@ -161,3 +161,18 @@ test("логотип ведёт наверх, но не использует п�
   assert.ok(logo);
   assert.doesNotMatch(logo, /group\/header-link|--header-underline/u);
 });
+
+test("кнопка Telegram в шапке неактивна до прокрутки первого экрана", () => {
+  const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
+  assert.ok(header);
+  assert.match(html, /<section\b[^>]*data-site-hero\b/u);
+  if (!site.contacts.telegram) {
+    assert.doesNotMatch(header, /data-header-contact/u);
+    return;
+  }
+  const contact = header.match(/<div\b[^>]*data-header-contact[^>]*>\s*<a\b[^>]*>/u)?.[0];
+  assert.ok(contact);
+  assert.match(contact, /\binert\b/u);
+  assert.ok(contact.includes(`href="${escapeHtml(site.contacts.telegram)}"`));
+  assert.doesNotMatch(header.split(">")[0], /\bdata-past-hero\b/u);
+});
