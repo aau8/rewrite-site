@@ -29,18 +29,18 @@ import "../styles/site.css";
   </head>
   <body
     id="top"
-    class="min-w-[280px] bg-background font-sans text-foreground scheme-light"
+    class="min-w-[280px] bg-background font-sans text-foreground scheme-light selection:bg-accent selection:text-accent-foreground"
   >
     <SiteHeader />
     <main>
       <section
-        class="relative isolate cursor-[var(--hero-cursor)] [&_a]:cursor-[inherit]"
+        class="relative isolate touch-manipulation select-none cursor-[var(--hero-cursor)] [&_a]:cursor-[inherit]"
         style={{ "--hero-cursor": `url("${import.meta.env.BASE_URL}images/hero-wand.svg") 23 7, auto` }}
         aria-label="Кодировка документов"
         data-site-hero
       >
         <HeroCircles />
-        <PageContainer class="pt-[clamp(3rem,8vw,7rem)] pb-20 flex flex-col items-center">
+        <PageContainer class="flex flex-col items-center pt-[clamp(10.8rem,44.4vw,12rem)] pb-8 md:pt-[clamp(7.5rem,10vw,9rem)] md:pb-20">
           <HeroTitle client:load effect="stagger" />
           <p
             data-hero-content

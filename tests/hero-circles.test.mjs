@@ -6,12 +6,14 @@ test("расстановка декоративных кругов выполн�
   const layout = {
     size: { width: 1200, height: 360 },
     content: { left: 350, top: 80, right: 850, bottom: 270 },
-    diameter: 64,
   };
   const drift = { x: 14, y: 10 };
 
   assert.doesNotThrow(() => {
-    const placement = findCirclePlacement(layout, [], { drift });
-    planCircleDrifts(layout, placement ? [placement] : [], drift);
+    const first = findCirclePlacement(layout, [], { diameter: 60, drift });
+    const placed = first ? [first] : [];
+    const second = findCirclePlacement(layout, placed, { diameter: 72, drift });
+    if (second) placed.push(second);
+    planCircleDrifts(layout, placed, drift);
   });
 });

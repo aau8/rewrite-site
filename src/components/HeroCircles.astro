@@ -1,6 +1,6 @@
 <div
   data-hero-circles
-  class="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+  class="pointer-events-none absolute inset-0 z-10 overflow-hidden select-none"
 >
   <template data-hero-circle-template>
     <span class="absolute -translate-x-1/2 -translate-y-1/2 motion-safe:transition-colors">
@@ -109,6 +109,7 @@
     const fadeDuration = 300;
     const maxActiveReactions = 18;
     const clickCaps = [45, 16, 8, 0] as const;
+    const mobile = window.matchMedia("(width < 48rem)");
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const avatars = Array.from({ length: 16 }, (_, index) => {
@@ -116,8 +117,11 @@
       return `${import.meta.env.BASE_URL}images/hero-avatars/avatar-${number}.jpg`;
     });
 
-    type Circle = {
+    type SizedPlacement = {
       placement: CirclePlacement;
+      sizeVariant: number;
+    };
+    type Circle = SizedPlacement & {
       element: HTMLElement;
       button: HTMLButtonElement;
       label: HTMLElement;
@@ -153,20 +157,23 @@
     function measure() {
       const frame = layer.getBoundingClientRect();
       const boxes = content.map((element) => element.getBoundingClientRect());
+      const contentTop = Math.min(...boxes.map((box) => box.top)) - frame.top;
 
       return {
-        diameter: desktop.matches ? 64 : 32,
-        size: { width: frame.width, height: frame.height },
+        size: {
+          width: frame.width,
+          height: mobile.matches ? Math.max(0, contentTop) : frame.height,
+        },
         content: {
           left: Math.min(...boxes.map((box) => box.left)) - frame.left,
-          top: Math.min(...boxes.map((box) => box.top)) - frame.top,
+          top: contentTop,
           right: Math.max(...boxes.map((box) => box.right)) - frame.left,
           bottom: Math.max(...boxes.map((box) => box.bottom)) - frame.top,
         },
       };
     }
 
-    function addCircle(placement: CirclePlacement, previousAvatar?: string) {
+    function addCircle({ placement, sizeVariant }: SizedPlacement, previousAvatar?: string) {
       const available = avatars.filter(
         (url) => url !== previousAvatar && !circles.some((circle) => circle.avatar === url),
       );
@@ -180,6 +187,7 @@
 
       const circle: Circle = {
         placement,
+        sizeVariant,
         element,
         button,
         label,
@@ -204,8 +212,7 @@
     }
 
     function positionCircle(circle: Circle, placement: CirclePlacement) {
-      const { point, label } = placement;
-      const diameter = layout.diameter;
+      const { point, label, diameter } = placement;
       circle.placement = placement;
       circle.element.style.width = circle.element.style.height = `${diameter}px`;
       circle.element.style.left = `${point.x}px`;
@@ -216,6 +223,34 @@
 
     function preferredDrift(): Point {
       return desktop.matches ? { x: 14, y: 10 } : { x: 9, y: 6 };
+    }
+
+    function circleSizes() {
+      return desktop.matches ? [60, 62, 64, 66, 68, 70, 72] : [30, 32, 34, 36];
+    }
+
+    function findSpace(
+      occupied: Circle[],
+      sizeVariant: number,
+      previous?: Point,
+    ): SizedPlacement | undefined {
+      const sizes = circleSizes();
+      const preferred = Math.floor(sizeVariant * sizes.length);
+      const placements = occupied.map((circle) => circle.placement);
+
+      for (const index of preferred === 0 ? [0] : [preferred, 0]) {
+        const placement = findCirclePlacement(layout, placements, {
+          diameter: sizes[index]!,
+          drift: preferredDrift(),
+          previous,
+        });
+        if (placement) {
+          return {
+            placement,
+            sizeVariant: index === preferred ? sizeVariant : (index + 0.5) / sizes.length,
+          };
+        }
+      }
     }
 
     function refreshDrift() {
@@ -382,12 +417,10 @@
 
     function addIfRoom() {
       if (circles.length >= targetCount) return false;
-      const placement = findCirclePlacement(layout, circles.map((circle) => circle.placement), {
-        drift: preferredDrift(),
-      });
-      if (!placement) return false;
+      const space = findSpace(circles, Math.random());
+      if (!space) return false;
 
-      addCircle(placement);
+      addCircle(space);
       return true;
     }
 
@@ -398,18 +431,14 @@
         if (!staticMode && activeTime < completedAt + completionHold + fadeDuration) continue;
 
         const others = circles.filter((current) => current !== circle);
-        const alternative = findCirclePlacement(
-          layout,
-          others.map((current) => current.placement),
-          { previous: placement.point, drift: preferredDrift() },
-        );
+        const alternative = findSpace(others, Math.random(), placement.point);
         const restoreFocus = circle.restoreFocus &&
           (document.activeElement === document.body || document.activeElement === button);
 
         element.remove();
         circles = others;
         // The retiring circle still reserved this placement, so it remains free if no other fits.
-        const replacement = addCircle(alternative ?? placement, circle.avatar);
+        const replacement = addCircle(alternative ?? circle, circle.avatar);
         if (restoreFocus) replacement.button.focus({ preventScroll: true });
       }
     }
@@ -481,10 +510,15 @@
 
     function reflow() {
       layout = measure();
+      const sizes = circleSizes();
       const retained: CirclePlacement[] = [];
       const displaced: Circle[] = [];
       circles = circles.filter((circle) => {
-        if (isCirclePlacementValid(circle.placement, layout, retained)) {
+        const diameter = sizes[Math.floor(circle.sizeVariant * sizes.length)];
+        if (
+          circle.placement.diameter === diameter &&
+          isCirclePlacementValid(circle.placement, layout, retained)
+        ) {
           retained.push(circle.placement);
           positionCircle(circle, circle.placement);
           return true;
@@ -493,13 +527,12 @@
         return false;
       });
       for (const circle of displaced) {
-        const placement = circle.completedAt === undefined
-          ? findCirclePlacement(layout, circles.map((current) => current.placement), {
-            drift: preferredDrift(),
-          })
+        const space = circle.completedAt === undefined
+          ? findSpace(circles, circle.sizeVariant)
           : undefined;
-        if (placement) {
-          positionCircle(circle, placement);
+        if (space) {
+          circle.sizeVariant = space.sizeVariant;
+          positionCircle(circle, space.placement);
           circles.push(circle);
         } else {
           circle.element.remove();
@@ -524,6 +557,7 @@
 
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
+    mobile.addEventListener("change", reflow);
     desktop.addEventListener("change", reflow);
     syncPlayback();
   }
