@@ -1,6 +1,5 @@
 ---
 import { Menu, X } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { site } from "../data/site";
 import PageContainer from "./PageContainer.astro";
 
@@ -11,6 +10,7 @@ const sections = [
 ] as const;
 const links = sections.filter(({ id }) => site.sections[id]);
 const linkStyle = "group/header-link rounded-md font-bold";
+const menuButtonStyle = "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent px-3";
 const linkLabelStyle =
   "relative inline-block after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:mt-0.5 after:h-0.5 after:rounded-full after:bg-current after:origin-left after:[transform:scaleX(var(--header-underline,0))] after:content-[''] motion-safe:after:transition-transform motion-safe:after:duration-200 motion-safe:after:ease-out group-hover/header-link:[--header-underline:1] group-focus-visible/header-link:[--header-underline:1] group-aria-[current=location]/header-link:[--header-underline:1]";
 ---
@@ -52,15 +52,13 @@ const linkLabelStyle =
           </nav>
           <button
             type="button"
-            class:list={[
-              // buttonVariants({ variant: "ghost" }),
-              "h-11 shrink-0 px-3 min-[761px]:hidden cursor-pointer",
-            ]}
+            class:list={[menuButtonStyle, "min-[761px]:hidden"]}
             aria-controls="site-menu"
             aria-haspopup="dialog"
             aria-expanded="false"
           >
-            <Menu aria-hidden="true" />
+            <Menu size={24} aria-hidden="true" />
+            <span class="sr-only">Меню</span>
           </button>
         </>
       )}
@@ -69,24 +67,21 @@ const linkLabelStyle =
   {links.length > 0 && (
     <dialog
       id="site-menu"
-      class="pointer-events-auto fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(22rem,85%)] max-w-none overscroll-contain bg-background text-foreground shadow-xl backdrop:bg-foreground/50 motion-safe:transition-transform motion-safe:starting:translate-x-full"
+      class="pointer-events-auto fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(22rem,85%)] max-w-none overscroll-contain border-0 bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/50 data-[closing]:backdrop:bg-foreground/0 motion-safe:backdrop:transition-colors motion-safe:backdrop:duration-200 motion-safe:transition-transform motion-safe:duration-200 motion-safe:[transition-timing-function:ease-in-out] motion-safe:starting:translate-x-full"
       aria-labelledby="site-menu-title"
     >
-      <div class="flex min-h-full flex-col gap-5 p-4">
-        <div class="flex items-center justify-between gap-4">
+      <div class="flex min-h-full flex-col gap-5 px-[17px] pt-[11px] pb-4">
+        <div class="flex h-12 items-center justify-between gap-4">
           <h2 id="site-menu-title" class="text-xl font-black">
             Разделы сайта
           </h2>
           <form method="dialog">
             <button
               type="submit"
-              class:list={[
-                buttonVariants({ variant: "outline", size: "icon" }),
-                "size-11",
-              ]}
+              class={menuButtonStyle}
               aria-label="Закрыть меню"
             >
-              <X aria-hidden="true" />
+              <X size={24} aria-hidden="true" />
             </button>
           </form>
         </div>
@@ -127,6 +122,7 @@ const linkLabelStyle =
     let activeId: string | null = null;
     let anchor: { scrollY: number | null } | null = null;
     let frame = 0;
+    let menuExit: Animation | null = null;
 
     function highlight(id: string | null) {
       if (id === activeId) return;
@@ -191,7 +187,42 @@ const linkLabelStyle =
       scheduleUpdate();
     }
 
+    function closeMenu(afterClose?: () => void) {
+      if (!dialog?.open || menuExit) return;
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        dialog.close();
+        afterClose?.();
+        return;
+      }
+
+      dialog.setAttribute("data-closing", "");
+      const exit = dialog.animate(
+        [{ transform: "translateX(0)" }, { transform: "translateX(100%)" }],
+        { duration: 200, easing: "ease-in-out", fill: "forwards" },
+      );
+      menuExit = exit;
+      void exit.finished.then(() => {
+        if (menuExit !== exit) return;
+        menuExit = null;
+        dialog.close();
+        dialog.removeAttribute("data-closing");
+        exit.cancel();
+        afterClose?.();
+      }, () => {
+        // A desktop resize can cancel the exit and close the mobile menu immediately.
+      });
+    }
+
     if (dialog && trigger) {
+      dialog.querySelector("form")?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        closeMenu();
+      });
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeMenu();
+      });
       trigger.addEventListener("click", () => {
         // Native dialog restores the previously focused element; a tap need not focus a button.
         trigger.focus({ preventScroll: true });
@@ -206,11 +237,14 @@ const linkLabelStyle =
         pressedBackdrop = event.target === dialog;
       });
       dialog.addEventListener("click", (event) => {
-        if (pressedBackdrop && event.target === dialog) dialog.close();
+        if (pressedBackdrop && event.target === dialog) closeMenu();
         pressedBackdrop = false;
       });
       desktop.addEventListener("change", () => {
         if (desktop.matches && dialog.open) {
+          menuExit?.cancel();
+          menuExit = null;
+          dialog.removeAttribute("data-closing");
           dialog.close();
           header
             .querySelector<HTMLAnchorElement>('a[href="#top"]')
@@ -223,7 +257,18 @@ const linkLabelStyle =
       link.addEventListener("click", (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           return;
-        if (dialog?.open && dialog.contains(link)) dialog.close();
+        if (dialog?.open && dialog.contains(link)) {
+          event.preventDefault();
+          closeMenu(() => {
+            if (location.hash === link.hash) {
+              document.getElementById(link.hash.slice(1))?.scrollIntoView();
+              selectAnchor(link.hash);
+            } else {
+              location.hash = link.hash;
+            }
+          });
+          return;
+        }
         selectAnchor(link.hash);
       });
     }
