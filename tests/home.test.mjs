@@ -81,25 +81,29 @@ test("посетитель телефона видит кнопку меню и 
   assert.ok(header);
 
   const trigger = header.match(
-    /<button\b[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/u,
+    /<button\b[^>]*aria-controls="site-menu"[^>]*>[\s\S]*?<\/button>/u,
   )?.[0];
-  const dialog = header.match(/<dialog\b[\s\S]*?<\/dialog>/u)?.[0];
+  const panel = header.match(/<div\b[^>]*\bid="site-menu"[^>]*>[\s\S]*?<\/nav>/u)?.[0];
   if (!Object.values(site.sections).some(Boolean)) {
     assert.equal(trigger, undefined);
-    assert.equal(dialog, undefined);
+    assert.equal(panel, undefined);
     return;
   }
 
   assert.ok(trigger);
-  assert.match(trigger.replace(/<[^>]+>/gu, "").trim(), /^Меню$/u);
-  const dialogId = trigger.match(/\baria-controls="([^"]+)"/u)?.[1];
-  assert.ok(dialogId);
-  assert.ok(dialog);
-  assert.ok(dialog.includes(`id="${dialogId}"`));
-  assert.doesNotMatch(dialog.split(">")[0], /\sopen(?:[=\s]|$)/u);
+  assert.match(trigger, /aria-label="Меню"/u);
+  assert.match(trigger, /aria-expanded="false"/u);
+  assert.ok(header.includes("data-header-bar"));
+  if (site.contacts.telegram) {
+    assert.ok(header.indexOf("data-header-bar") < header.indexOf("data-header-contact"));
+    assert.ok(header.indexOf("data-header-contact") < header.indexOf(trigger));
+  }
+  assert.ok(panel);
+  assert.match(panel.split(">")[0], /\binert\b/u);
+  assert.doesNotMatch(header, /<dialog\b/u);
 
   for (const [id, enabled] of Object.entries(site.sections)) {
-    assert.equal(dialog.includes(`href="#${id}"`), enabled);
+    assert.equal(panel.includes(`href="#${id}"`), enabled);
   }
 });
 
