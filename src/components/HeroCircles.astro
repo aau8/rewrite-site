@@ -3,7 +3,7 @@
   aria-hidden="true"
   class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
 >
-  <template>
+  <template data-hero-circle-template>
     <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 bg-cover bg-center">
       <svg viewBox="0 0 32 32" class="absolute inset-0 size-full fill-none" focusable="false">
         <circle cx="16" cy="16" r="14.75" stroke-width="2.5" class="stroke-white/70"></circle>
@@ -26,6 +26,11 @@
       ></span>
     </span>
   </template>
+  <template data-hero-reaction>
+    <span
+      class="absolute z-10 grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center text-sm leading-none"
+    ></span>
+  </template>
 </div>
 
 <script>
@@ -39,19 +44,41 @@
 
   const layer = document.querySelector<HTMLElement>("[data-hero-circles]");
   const section = layer?.parentElement;
-  const template = layer?.querySelector("template")?.content.querySelector("span");
+  const template = layer
+    ?.querySelector<HTMLTemplateElement>("[data-hero-circle-template]")
+    ?.content.querySelector("span");
+
+  const reactionThresholds = { red: 50, orange: 20, yellow: 10 };
+  const reactionEmoji = {
+    red: ["😡", "🤬", "😭", "💢"],
+    orange: ["😬", "😟", "😕", "😮‍💨"],
+    yellow: ["😐", "😶", "🫤", "🤔"],
+    green: ["😄", "🔥", "👍", "🎉", "🙌", "✨"],
+  };
+  type ReactionMood = keyof typeof reactionEmoji;
 
   const colorStops = [
     { value: 0, color: "#15803d" },
-    { value: 10, color: "#a16207" },
+    { value: reactionThresholds.yellow, color: "#a16207" },
     { value: 16, color: "#a16207" },
-    { value: 20, color: "#c2410c" },
+    { value: reactionThresholds.orange, color: "#c2410c" },
     { value: 45, color: "#c2410c" },
-    { value: 50, color: "#b42318" },
+    { value: reactionThresholds.red, color: "#b42318" },
   ];
 
-  if (layer && section && template) {
-    decorateHero(layer, section, template);
+  const reactionTemplate = layer
+    ?.querySelector<HTMLTemplateElement>("[data-hero-reaction]")
+    ?.content.querySelector("span");
+
+  if (layer && section && template && reactionTemplate) {
+    decorateHero(layer, section, template, reactionTemplate);
+  }
+
+  function moodForPercentage(value: number): ReactionMood {
+    if (value >= reactionThresholds.red) return "red";
+    if (value >= reactionThresholds.orange) return "orange";
+    // Keep the neutral mood until the yellow-to-green transition reaches zero.
+    return value > 0 ? "yellow" : "green";
   }
 
   function percentageColor(value: number) {
@@ -67,7 +94,12 @@
     return colorStops.at(-1)!.color;
   }
 
-  function decorateHero(layer: HTMLElement, section: HTMLElement, template: HTMLElement) {
+  function decorateHero(
+    layer: HTMLElement,
+    section: HTMLElement,
+    template: HTMLElement,
+    reactionTemplate: HTMLElement,
+  ) {
     const content = [...section.querySelectorAll("h1, [data-hero-content]")];
     if (content.length === 0) return;
 
@@ -93,8 +125,18 @@
       startedAt: number;
       expiresAt: number;
       entered: boolean;
+      lastReactionMood?: ReactionMood;
+      nextReactionAt: number;
+    };
+    type FloatingReaction = {
+      element: HTMLElement;
+      startedAt: number;
+      duration: number;
+      rise: number;
+      wave: number;
     };
     let circles: Circle[] = [];
+    let reactions: FloatingReaction[] = [];
     let visible = false;
     let activeTime = 0;
     let lastFrameTime: number | undefined;
@@ -152,6 +194,7 @@
           ? earliestExpiry
           : Math.max(earliestExpiry, lastExpiry + rotationInterval),
         entered: false,
+        nextReactionAt: activeTime + 160,
       };
       renderCircle(circle, reducedMotion.matches);
       circles.push(circle);
@@ -174,6 +217,63 @@
       element.style.opacity = String(entrance * (1 - fade));
       element.style.scale = String(0.1 + 0.9 * entrance);
       label.style.marginTop = `${4 * (1 - entrance)}px`;
+
+      if (!staticMode) maybeEmitReaction(circle, remaining);
+    }
+
+    function maybeEmitReaction(circle: Circle, percentage: number) {
+      const mood = moodForPercentage(percentage);
+      const previousMood = circle.lastReactionMood;
+      if (mood === "green" && previousMood === mood) return;
+      if (
+        (previousMood === undefined || previousMood === mood) &&
+        activeTime < circle.nextReactionAt
+      ) {
+        return;
+      }
+
+      circle.lastReactionMood = mood;
+      circle.nextReactionAt = activeTime + 1600 + Math.random() * 1100;
+
+      const { x, y } = circle.placement.point;
+      const wave = 4 + Math.random() * 4;
+      const emojiRadius = 8;
+      const { left, right, bottom } = layout.content;
+      const belowContent =
+        y >= bottom && x + wave + emojiRadius > left && x - wave - emojiRadius < right;
+      const ceiling = belowContent ? bottom + emojiRadius + 4 : emojiRadius;
+      const rise = Math.min(34 + Math.random() * 10, y - ceiling);
+      const options = reactionEmoji[mood];
+      const element = reactionTemplate.cloneNode() as HTMLElement;
+      element.textContent = options[Math.floor(Math.random() * options.length)]!;
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      element.style.opacity = "0";
+      layer.append(element);
+      reactions.push({
+        element,
+        startedAt: activeTime,
+        duration: 900 + Math.random() * 250,
+        rise,
+        wave: Math.random() < 0.5 ? -wave : wave,
+      });
+    }
+
+    function renderReactions() {
+      reactions = reactions.filter(({ element, startedAt, duration, rise, wave }) => {
+        const progress = (activeTime - startedAt) / duration;
+        if (progress >= 1) {
+          element.remove();
+          return false;
+        }
+
+        const x = Math.sin(progress * Math.PI * 2.5) * wave;
+        const y = -rise * (1 - (1 - progress) ** 2);
+        const scale = 0.65 + 0.45 * Math.min(progress * 4, 1);
+        element.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        element.style.opacity = String(Math.min(progress * 8, 1, (1 - progress) * 2.5));
+        return true;
+      });
     }
 
     function addIfRoom() {
@@ -226,8 +326,13 @@
       }
 
       for (const circle of circles) renderCircle(circle, false);
-      if (circles.length > 0 || nextFillAt < Infinity) frameId = requestAnimationFrame(tick);
+      renderReactions();
+      if (hasAnimationWork()) frameId = requestAnimationFrame(tick);
       else lastFrameTime = undefined;
+    }
+
+    function hasAnimationWork() {
+      return circles.length > 0 || reactions.length > 0 || nextFillAt < Infinity;
     }
 
     function syncPlayback() {
@@ -237,11 +342,13 @@
         lastFrameTime = undefined;
         if (!reducedMotion.matches) return;
 
+        for (const { element } of reactions) element.remove();
+        reactions = [];
         while (addIfRoom()) {
           // Render the composition in one pass, without staggering.
         }
         for (const circle of circles) renderCircle(circle, true);
-      } else if (frameId === undefined && (circles.length > 0 || nextFillAt < Infinity)) {
+      } else if (frameId === undefined && hasAnimationWork()) {
         frameId = requestAnimationFrame(tick);
       }
     }
