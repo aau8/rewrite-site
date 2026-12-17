@@ -15,7 +15,7 @@ import "../styles/site.css";
 <!doctype html>
 <html
   lang="ru"
-  class="scroll-pt-15 has-[#site-menu:modal]:overflow-hidden min-[761px]:scroll-pt-18"
+  class="scroll-pt-15 has-[#site-menu:modal]:overflow-hidden motion-safe:scroll-smooth min-[761px]:scroll-pt-18"
 >
   <head>
     <meta charset="utf-8" />
@@ -107,7 +107,7 @@ import "../styles/site.css";
     </main>
     <footer class="bg-primary py-[1.4rem] text-primary-foreground">
       <PageContainer class="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-mono text-[0.8rem]/normal font-semibold [&_a]:underline [&_a]:underline-offset-[0.2em]">
-        <p>
+        <p class="w-full text-center">
           © {site.copyrightYear} {site.brand}
         </p>
         {site.contacts.studio && (

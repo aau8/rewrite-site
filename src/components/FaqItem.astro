@@ -8,12 +8,69 @@ interface Props {
 const { question } = Astro.props;
 ---
 
-<details class="group border-b border-border">
+<details class="group border-b border-border" data-faq-item>
   <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-[0.2rem] py-4 font-[750] [&::-webkit-details-marker]:hidden">
     {question}
-    <Plus size={19} className="shrink-0 group-open:rotate-45" aria-hidden="true" />
+    <Plus size={19} className="shrink-0 group-open:rotate-45 group-data-[closing]:rotate-0 motion-safe:transition-transform motion-safe:duration-200" aria-hidden="true" />
   </summary>
-  <p class="mb-[1.1rem] max-w-[39rem] px-[0.2rem] leading-[1.6] text-muted-foreground [&_a]:underline [&_a]:underline-offset-[0.2em]">
-    <slot />
-  </p>
+  <div class="overflow-hidden" data-faq-panel>
+    <p class="mb-[1.1rem] max-w-[39rem] px-[0.2rem] leading-[1.6] text-muted-foreground [&_a]:underline [&_a]:underline-offset-[0.2em]">
+      <slot />
+    </p>
+  </div>
 </details>
+
+<script>
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  for (const details of document.querySelectorAll<HTMLDetailsElement>(
+    "[data-faq-item]",
+  )) {
+    const summary = details.querySelector("summary");
+    const panel = details.querySelector<HTMLElement>("[data-faq-panel]");
+    if (!summary || !panel) continue;
+
+    let animation: Animation | null = null;
+    let target: boolean | null = null;
+
+    summary.addEventListener("click", (event) => {
+      if (event.defaultPrevented) return;
+      if (reducedMotion.matches && !animation) return;
+
+      event.preventDefault();
+      const expand = !(target ?? details.open);
+      const fromHeight = details.open ? panel.getBoundingClientRect().height : 0;
+      const fromOpacity = details.open ? getComputedStyle(panel).opacity : "0";
+      animation?.cancel();
+
+      if (reducedMotion.matches) {
+        animation = null;
+        target = null;
+        details.removeAttribute("data-closing");
+        details.open = expand;
+        return;
+      }
+
+      target = expand;
+      details.open = true;
+      details.toggleAttribute("data-closing", !expand);
+      const toHeight = expand ? panel.getBoundingClientRect().height : 0;
+      const next = panel.animate(
+        [
+          { height: `${fromHeight}px`, opacity: fromOpacity },
+          { height: `${toHeight}px`, opacity: expand ? 1 : 0 },
+        ],
+        { duration: 220, easing: "ease-in-out", fill: "both" },
+      );
+      animation = next;
+      next.onfinish = () => {
+        if (animation !== next) return;
+        details.open = expand;
+        details.removeAttribute("data-closing");
+        animation = null;
+        target = null;
+        next.cancel();
+      };
+    });
+  }
+</script>
