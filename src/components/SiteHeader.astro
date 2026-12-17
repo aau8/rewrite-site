@@ -16,54 +16,72 @@ const linkStyle =
 
 <header
   id="site-header"
-  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem] data-[scrolled]:max-w-[900px] motion-safe:transition-[max-width] motion-safe:duration-300"
+  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 py-[10px]"
 >
-  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-xl motion-safe:transition-shadow motion-safe:duration-300">
-    <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15">
-      <a
-        class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
-        href="#top"
-        aria-label={`${site.brand} — в начало`}
-      >
-        <span
-          class="inline-grid size-8 place-items-center rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent"
-          aria-hidden="true"
+  <div class="mx-auto flex w-fit max-w-full items-center">
+    <div class="pointer-events-auto w-[70rem] min-w-0 max-w-[70rem] rounded-full border border-gray-100 bg-white shadow-xs group-data-[scrolled]:max-w-[900px] group-data-[scrolled]:shadow-xl motion-safe:transition-[max-width,box-shadow] motion-safe:duration-300">
+      <PageContainer class="flex h-12 items-center justify-between gap-2 max-[400px]:group-data-[past-hero]:w-[calc(100%_-_1rem)] min-[761px]:h-15">
+        <a
+          class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
+          href="#top"
+          aria-label={`${site.brand} — в начало`}
         >
-          [ ]
-        </span>
-        {site.brand}
-      </a>
-      {links.length > 0 && (
-        <>
-          <nav
-            class="hidden items-center gap-4 text-base min-[761px]:flex"
-            aria-label="Разделы сайта"
+          <span
+            class="inline-grid size-8 place-items-center rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent max-[360px]:group-data-[past-hero]:hidden"
+            aria-hidden="true"
           >
-            {links.map(({ id, label }) => (
-              <a
-                class:list={[linkStyle, "px-2.5 py-2 whitespace-nowrap"]}
-                href={`#${id}`}
-                data-section-link
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <button
-            type="button"
-            class:list={[
-              // buttonVariants({ variant: "ghost" }),
-              "h-11 shrink-0 px-3 min-[761px]:hidden cursor-pointer",
-            ]}
-            aria-controls="site-menu"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-          >
-            <Menu aria-hidden="true" />
-          </button>
-        </>
-      )}
-    </PageContainer>
+            [ ]
+          </span>
+          {site.brand}
+        </a>
+        {links.length > 0 && (
+          <>
+            <nav
+              class="hidden items-center gap-4 text-base min-[761px]:flex"
+              aria-label="Разделы сайта"
+            >
+              {links.map(({ id, label }) => (
+                <a
+                  class:list={[linkStyle, "px-2.5 py-2 whitespace-nowrap"]}
+                  href={`#${id}`}
+                  data-section-link
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <button
+              type="button"
+              class:list={[
+                // buttonVariants({ variant: "ghost" }),
+                "h-11 shrink-0 px-3 min-[761px]:hidden cursor-pointer",
+              ]}
+              aria-controls="site-menu"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+            >
+              <Menu aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </PageContainer>
+    </div>
+    {site.contacts.telegram && (
+      <div
+        class="hidden shrink-0 px-2 group-data-[past-hero]:block"
+        data-header-contact
+      >
+        <a
+          class={buttonVariants({
+            size: "sm",
+            className: "pointer-events-auto min-h-11 rounded-full",
+          })}
+          href={site.contacts.telegram}
+        >
+          Написать
+        </a>
+      </div>
+    )}
   </div>
   {links.length > 0 && (
     <dialog
@@ -113,6 +131,8 @@ const linkStyle =
 
   function initHeader(header: HTMLElement) {
     const root = document.documentElement;
+    const contact = header.querySelector("[data-header-contact]");
+    const hero = contact && document.querySelector("[data-site-hero]");
     const dialog = header.querySelector<HTMLDialogElement>("#site-menu");
     const trigger = header.querySelector<HTMLButtonElement>(
       '[aria-controls="site-menu"]',
@@ -140,7 +160,9 @@ const linkStyle =
     function update() {
       frame = 0;
       const { scrollY, innerHeight } = window;
+      const pastHero = hero !== null && hero.getBoundingClientRect().bottom <= 0;
       header.toggleAttribute("data-scrolled", scrollY > 20);
+      header.toggleAttribute("data-past-hero", pastHero);
 
       // Keep native anchor selection at its landing position, even if the page cannot scroll farther.
       if (anchor) {
