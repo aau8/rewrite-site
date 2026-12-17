@@ -16,9 +16,9 @@ const linkStyle =
 
 <header
   id="site-header"
-  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem] data-[scrolled]:max-w-[900px]"
+  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem] data-[scrolled]:max-w-[900px] motion-safe:transition-[max-width] motion-safe:duration-300"
 >
-  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-md">
+  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-xl motion-safe:transition-shadow motion-safe:duration-300">
     <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15">
       <a
         class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
