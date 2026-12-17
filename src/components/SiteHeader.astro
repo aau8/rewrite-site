@@ -20,14 +20,14 @@ const linkStyle =
 >
   <div class="mx-auto flex w-fit max-w-full items-center">
     <div class="pointer-events-auto w-[70rem] min-w-0 max-w-[70rem] rounded-full border border-gray-100 bg-white shadow-xs group-data-[scrolled]:max-w-[900px] group-data-[scrolled]:shadow-xl motion-safe:transition-[max-width,box-shadow] motion-safe:duration-300">
-      <PageContainer class="flex h-12 items-center justify-between gap-2 max-[400px]:group-data-[past-hero]:w-[calc(100%_-_1rem)] min-[761px]:h-15">
+      <PageContainer class="flex h-12 items-center justify-between gap-2 max-[400px]:group-data-[past-hero]:w-[calc(100%_-_1rem)] max-[400px]:motion-safe:transition-[width] max-[400px]:motion-safe:duration-300 min-[761px]:h-15">
         <a
-          class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
+          class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap max-[360px]:group-data-[past-hero]:gap-0 max-[360px]:motion-safe:transition-[gap] max-[360px]:motion-safe:duration-300"
           href="#top"
           aria-label={`${site.brand} — в начало`}
         >
           <span
-            class="inline-grid size-8 place-items-center rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent max-[360px]:group-data-[past-hero]:hidden"
+            class="inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent max-[360px]:group-data-[past-hero]:w-0 max-[360px]:group-data-[past-hero]:opacity-0 max-[360px]:motion-safe:transition-[width,opacity] max-[360px]:motion-safe:duration-300"
             aria-hidden="true"
           >
             [ ]
@@ -68,17 +68,22 @@ const linkStyle =
     </div>
     {site.contacts.telegram && (
       <div
-        class="hidden shrink-0 px-2 group-data-[past-hero]:block"
+        class="grid w-0 shrink-0 grid-cols-[minmax(0,1fr)] place-items-center group-data-[past-hero]:w-24 motion-safe:transition-[width] motion-safe:duration-300"
         data-header-contact
+        inert
       >
         <a
           class={buttonVariants({
-            size: "sm",
-            className: "pointer-events-auto min-h-11 rounded-full",
+            variant: "outline",
+            size: null,
+            className:
+              "invisible size-3 overflow-hidden rounded-full! opacity-0 group-data-[past-hero]:pointer-events-auto group-data-[past-hero]:visible group-data-[past-hero]:h-[calc(var(--spacing)*12+2px)] group-data-[past-hero]:w-21 group-data-[past-hero]:opacity-100 min-[761px]:group-data-[past-hero]:h-[calc(var(--spacing)*15+2px)] motion-safe:transition-[width,height,opacity,visibility,color,background-color,border-color] motion-safe:duration-300",
           })}
           href={site.contacts.telegram}
         >
-          Написать
+          <span class="whitespace-nowrap opacity-0 group-data-[past-hero]:opacity-100 motion-safe:transition-opacity motion-safe:duration-150 motion-safe:group-data-[past-hero]:delay-150">
+            Написать
+          </span>
         </a>
       </div>
     )}
@@ -163,6 +168,7 @@ const linkStyle =
       const pastHero = hero !== null && hero.getBoundingClientRect().bottom <= 0;
       header.toggleAttribute("data-scrolled", scrollY > 20);
       header.toggleAttribute("data-past-hero", pastHero);
+      contact?.toggleAttribute("inert", !pastHero);
 
       // Keep native anchor selection at its landing position, even if the page cannot scroll farther.
       if (anchor) {
