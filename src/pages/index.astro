@@ -33,7 +33,11 @@ import "../styles/site.css";
   >
     <SiteHeader />
     <main>
-      <section class="relative isolate" aria-label="Кодировка документов">
+      <section
+        class="relative isolate cursor-[var(--hero-cursor)] [&_a]:cursor-[inherit]"
+        style={{ "--hero-cursor": `url("${import.meta.env.BASE_URL}images/hero-wand.svg") 23 7, auto` }}
+        aria-label="Кодировка документов"
+      >
         <HeroCircles />
         <PageContainer class="pt-[clamp(3rem,8vw,7rem)] pb-20 flex flex-col items-center">
           <HeroTitle client:load effect="stagger" />

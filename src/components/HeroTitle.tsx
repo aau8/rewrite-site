@@ -1,20 +1,16 @@
 import {
+  animate,
   AnimatePresence,
   MotionConfig,
   motion,
+  useMotionValue,
+  useTransform,
   type Variants,
 } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInterval, useMedia } from "react-use";
 
-const phrases = [
-  "в курсовой",
-  "в дипломе",
-  "в ВКР",
-  "в реферате",
-  "в статье",
-  "в диссертации",
-];
+const phrases = ["в курсовой", "в дипломе", "в ВКР", "в реферате", "в статье", "в диссертации"];
 
 const effects = {
   slide: {
@@ -60,6 +56,47 @@ interface HeroTitleProps {
   effect?: Effect;
 }
 
+function HeroAiBadge({ reducedMotion }: { reducedMotion: boolean }) {
+  const progress = useMotionValue(0);
+  const rotate = useTransform(progress, [0, 1], [0, 30]);
+  const percentage = useTransform(
+    progress,
+    (value) => `${(value * 92.25).toFixed(2).replace(".", ",")}%`,
+  );
+
+  useEffect(() => {
+    if (reducedMotion) {
+      progress.set(1);
+      return;
+    }
+
+    const playback = animate(progress, 1, { duration: 1.5, ease: "easeInOut" });
+    return () => playback.stop();
+  }, [progress, reducedMotion]);
+
+  return (
+    <span
+      aria-hidden="true"
+      data-hero-content
+      className="absolute right-[-0.7em] bottom-[calc(100%+1.25em)] z-10 inline-flex text-[0.36em] leading-none md:right-[-1.3em]"
+    >
+      <motion.span
+        className="inline-flex origin-left items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums"
+        style={{ rotate }}
+      >
+        <img
+          src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
+          alt=""
+          className="size-[1.2em] shrink-0"
+          width={20}
+          height={20}
+        />
+        <motion.span className="min-w-[5.55ch] text-right">{percentage}</motion.span>
+      </motion.span>
+    </span>
+  );
+}
+
 export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)", false);
   const [index, setIndex] = useState(0);
@@ -77,7 +114,11 @@ export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
   return (
     <MotionConfig reducedMotion="user">
       <h1 className="text-4xl font-bold tracking-tight md:text-6xl text-center">
-        Устали исправлять ИИ
+        Устали исправлять{" "}
+        <span className="relative inline-block">
+          ИИ
+          <HeroAiBadge reducedMotion={reducedMotion} />
+        </span>
         <br />
         <span className="inline-grid overflow-hidden align-bottom [perspective:500px]">
           <AnimatePresence initial={false} mode="sync">

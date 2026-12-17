@@ -1,46 +1,45 @@
 <div
   data-hero-circles
-  aria-hidden="true"
-  class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+  class="pointer-events-none absolute inset-0 z-10 overflow-hidden"
 >
   <template data-hero-circle-template>
-    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 bg-cover bg-center">
-      <svg viewBox="0 0 32 32" class="absolute inset-0 size-full fill-none" focusable="false">
-        <circle cx="16" cy="16" r="14.75" stroke-width="2.5" class="stroke-white/70"></circle>
-        <circle
-          data-circle-progress
-          cx="16"
-          cy="16"
-          r="14.75"
-          pathLength="100"
-          stroke-dasharray="100 100"
-          stroke-dashoffset="100"
-          stroke-width="2.5"
-          transform="rotate(-90 16 16)"
-          class="stroke-current"
-        ></circle>
-      </svg>
+    <span class="absolute -translate-x-1/2 -translate-y-1/2 motion-safe:transition-colors">
+      <button
+        type="button"
+        class="pointer-events-auto relative block size-full cursor-[inherit] rounded-full bg-neutral-400 bg-cover bg-center hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none motion-safe:transition-[scale]"
+      >
+        <svg
+          viewBox="0 0 32 32"
+          class="absolute inset-0 size-full fill-none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="16" cy="16" r="14.75" stroke-width="2.5" class="stroke-white/70"></circle>
+        </svg>
+      </button>
       <span
         data-circle-percentage
+        aria-hidden="true"
         class="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[0.625rem] leading-none font-bold tabular-nums"
       ></span>
     </span>
   </template>
   <template data-hero-reaction>
     <span
-      class="absolute z-10 grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center text-sm leading-none"
+      aria-hidden="true"
+      class="absolute z-10 grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center text-sm leading-none lg:size-5 lg:text-lg"
     ></span>
   </template>
 </div>
 
 <script>
   import {
-    circleDiameter,
     findCirclePlacement,
     isCirclePlacementValid,
     labelSize,
+    planCircleDrifts,
   } from "@/lib/hero-circles";
-  import type { CirclePlacement } from "@/lib/hero-circles";
+  import type { CirclePlacement, Point } from "@/lib/hero-circles";
 
   const layer = document.querySelector<HTMLElement>("[data-hero-circles]");
   const section = layer?.parentElement;
@@ -106,9 +105,11 @@
     const targetCount = 6;
     const entranceDuration = 450;
     const entranceInterval = 250;
-    const rotationInterval = 2000;
+    const completionHold = 160;
     const fadeDuration = 300;
-    const firstLifetime = (targetCount - 1) * entranceInterval + entranceDuration + rotationInterval;
+    const maxActiveReactions = 18;
+    const clickCaps = [45, 16, 8, 0] as const;
+    const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const avatars = Array.from({ length: 16 }, (_, index) => {
       const number = String(index + 1).padStart(2, "0");
@@ -118,15 +119,20 @@
     type Circle = {
       placement: CirclePlacement;
       element: HTMLElement;
-      ring: SVGCircleElement;
+      button: HTMLButtonElement;
       label: HTMLElement;
       avatar?: string;
-      initialPercentage: number;
+      percentage: number;
+      clicks: number;
       startedAt: number;
-      expiresAt: number;
       entered: boolean;
-      lastReactionMood?: ReactionMood;
-      nextReactionAt: number;
+      drift: Point;
+      driftLimit: Point;
+      driftPhase: Point;
+      driftPeriod: Point;
+      completedAt?: number;
+      recoil?: Animation;
+      restoreFocus?: boolean;
     };
     type FloatingReaction = {
       element: HTMLElement;
@@ -149,6 +155,7 @@
       const boxes = content.map((element) => element.getBoundingClientRect());
 
       return {
+        diameter: desktop.matches ? 64 : 32,
         size: { width: frame.width, height: frame.height },
         content: {
           left: Math.min(...boxes.map((box) => box.left)) - frame.left,
@@ -159,109 +166,206 @@
       };
     }
 
-    function addCircle(
-      placement: CirclePlacement,
-      earliestExpiry: number,
-      previousAvatar?: string,
-    ) {
+    function addCircle(placement: CirclePlacement, previousAvatar?: string) {
       const available = avatars.filter(
         (url) => url !== previousAvatar && !circles.some((circle) => circle.avatar === url),
       );
       const avatar = available[Math.floor(Math.random() * available.length)];
       const element = template.cloneNode(true) as HTMLElement;
-      const ring = element.querySelector<SVGCircleElement>("[data-circle-progress]")!;
+      const button = element.querySelector("button")!;
       const label = element.querySelector<HTMLElement>("[data-circle-percentage]")!;
-      const { point, label: labelPosition } = placement;
-      element.style.width = element.style.height = `${circleDiameter}px`;
-      element.style.left = `${point.x}px`;
-      element.style.top = `${point.y}px`;
-      if (avatar) element.style.backgroundImage = `url("${avatar}")`;
+      if (avatar) button.style.backgroundImage = `url("${avatar}")`;
       label.style.width = `${labelSize.width}px`;
       label.style.height = `${labelSize.height}px`;
-      label.style.left = `${circleDiameter / 2 + labelPosition.x - point.x}px`;
-      label.style.top = `${circleDiameter / 2 + labelPosition.y - point.y}px`;
 
-      const lastExpiry = circles.at(-1)?.expiresAt;
       const circle: Circle = {
         placement,
         element,
-        ring,
+        button,
         label,
         avatar,
-        initialPercentage: 10 + Math.floor(Math.random() * 91),
+        percentage: 10 + Math.floor(Math.random() * 91),
+        clicks: 0,
         startedAt: activeTime,
-        expiresAt: lastExpiry === undefined
-          ? earliestExpiry
-          : Math.max(earliestExpiry, lastExpiry + rotationInterval),
         entered: false,
-        nextReactionAt: activeTime + 160,
+        drift: { x: 0, y: 0 },
+        driftLimit: { x: 0, y: 0 },
+        driftPhase: { x: Math.random() * Math.PI * 2, y: Math.random() * Math.PI * 2 },
+        driftPeriod: { x: 5200 + Math.random() * 2400, y: 4100 + Math.random() * 1800 },
       };
+      positionCircle(circle, placement);
+      renderPercentage(circle);
       renderCircle(circle, reducedMotion.matches);
+      button.addEventListener("click", (event) => decreasePercentage(circle, event));
       circles.push(circle);
       layer.append(element);
+      refreshDrift();
+      return circle;
     }
 
-    function renderCircle(circle: Circle, staticMode: boolean) {
-      const { element, ring, label, initialPercentage, startedAt, expiresAt } = circle;
+    function positionCircle(circle: Circle, placement: CirclePlacement) {
+      const { point, label } = placement;
+      const diameter = layout.diameter;
+      circle.placement = placement;
+      circle.element.style.width = circle.element.style.height = `${diameter}px`;
+      circle.element.style.left = `${point.x}px`;
+      circle.element.style.top = `${point.y}px`;
+      circle.label.style.left = `${diameter / 2 + label.x - point.x}px`;
+      circle.label.style.top = `${diameter / 2 + label.y - point.y}px`;
+    }
+
+    function preferredDrift(): Point {
+      return desktop.matches ? { x: 14, y: 10 } : { x: 9, y: 6 };
+    }
+
+    function refreshDrift() {
+      const limits = planCircleDrifts(
+        layout,
+        circles.map((circle) => circle.placement),
+        preferredDrift(),
+      );
+      circles.forEach((circle, index) => {
+        const limit = limits[index]!;
+        circle.driftLimit = limit;
+        circle.drift.x = Math.min(circle.drift.x, limit.x);
+        circle.drift.y = Math.min(circle.drift.y, limit.y);
+      });
+    }
+
+    function renderPercentage({ percentage, element, button, label }: Circle) {
+      const value = `${percentage}%`;
+      label.textContent = value;
+      element.style.color = percentageColor(percentage);
+      button.setAttribute(
+        "aria-label",
+        percentage === 0 ? "Процент ИИ: 0%" : `Уменьшить процент ИИ. Сейчас: ${value}`,
+      );
+    }
+
+    function renderCircle(circle: Circle, staticMode: boolean, frameStep = 0) {
+      const { element, label, startedAt, completedAt } = circle;
       const elapsed = activeTime - startedAt;
-      const progress = Math.min(1, elapsed / (expiresAt - startedAt));
-      const remaining = initialPercentage * (1 - progress);
-      const value = `${Math.ceil(remaining)}%`;
-      if (label.textContent !== value) label.textContent = value;
-      element.style.color = percentageColor(remaining);
-      ring.setAttribute("stroke-dashoffset", String(100 * (1 - progress)));
+      if (!circle.entered || completedAt !== undefined || staticMode) {
+        if (staticMode || elapsed >= entranceDuration) circle.entered = true;
+        const entrance = circle.entered ? 1 : 1 - (1 - elapsed / entranceDuration) ** 3;
+        const fade = completedAt === undefined
+          ? 0
+          : Math.min(1, Math.max(0, (activeTime - completedAt - completionHold) / fadeDuration));
+        element.style.opacity = String(entrance * (1 - fade));
+        element.style.scale = String(0.1 + 0.9 * entrance);
+        label.style.marginTop = `${4 * (1 - entrance)}px`;
+      }
 
-      if (staticMode || elapsed >= entranceDuration) circle.entered = true;
-      const entrance = circle.entered ? 1 : 1 - (1 - elapsed / entranceDuration) ** 3;
-      const fade = staticMode ? 0 : Math.max(0, (activeTime - expiresAt) / fadeDuration);
-      element.style.opacity = String(entrance * (1 - fade));
-      element.style.scale = String(0.1 + 0.9 * entrance);
-      label.style.marginTop = `${4 * (1 - entrance)}px`;
-
-      if (!staticMode) maybeEmitReaction(circle, remaining);
-    }
-
-    function maybeEmitReaction(circle: Circle, percentage: number) {
-      const mood = moodForPercentage(percentage);
-      const previousMood = circle.lastReactionMood;
-      if (mood === "green" && previousMood === mood) return;
-      if (
-        (previousMood === undefined || previousMood === mood) &&
-        activeTime < circle.nextReactionAt
-      ) {
+      if (staticMode) {
+        element.style.transform = "";
         return;
       }
 
-      circle.lastReactionMood = mood;
-      circle.nextReactionAt = activeTime + 1600 + Math.random() * 1100;
+      const easing = 1 - Math.exp(-frameStep / 280);
+      const offset = (axis: keyof Point) => {
+        circle.drift[axis] += (circle.driftLimit[axis] - circle.drift[axis]) * easing;
+        const phase = circle.driftPhase[axis] + (elapsed / circle.driftPeriod[axis]) * Math.PI * 2;
+        return Math.sin(phase) * circle.drift[axis];
+      };
+      element.style.transform = `translate(${offset("x")}px, ${offset("y")}px)`;
+    }
 
-      const { x, y } = circle.placement.point;
-      const wave = 4 + Math.random() * 4;
-      const emojiRadius = 8;
-      const { left, right, bottom } = layout.content;
-      const belowContent =
-        y >= bottom && x + wave + emojiRadius > left && x - wave - emojiRadius < right;
-      const ceiling = belowContent ? bottom + emojiRadius + 4 : emojiRadius;
-      const rise = Math.min(34 + Math.random() * 10, y - ceiling);
-      const options = reactionEmoji[mood];
-      const element = reactionTemplate.cloneNode() as HTMLElement;
-      element.textContent = options[Math.floor(Math.random() * options.length)]!;
-      element.style.left = `${x}px`;
-      element.style.top = `${y}px`;
-      element.style.opacity = "0";
-      layer.append(element);
-      reactions.push({
-        element,
-        startedAt: activeTime,
-        duration: 900 + Math.random() * 250,
-        rise,
-        wave: Math.random() < 0.5 ? -wave : wave,
-      });
+    function decreasePercentage(circle: Circle, event: MouseEvent) {
+      const cap = clickCaps[circle.clicks];
+      if (cap === undefined) return;
+      circle.clicks++;
+      circle.percentage = Math.min(cap, Math.ceil(circle.percentage / 2));
+      renderPercentage(circle);
+
+      if (!reducedMotion.matches) {
+        playRecoil(circle, event);
+        emitReactions(circle);
+      }
+      if (circle.percentage === 0) {
+        circle.completedAt = activeTime;
+        circle.restoreFocus = event.detail === 0 && document.activeElement === circle.button;
+        circle.button.disabled = true;
+      }
+      syncPlayback();
+    }
+
+    function playRecoil(circle: Circle, event: MouseEvent) {
+      const { button } = circle;
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const dx = left + width / 2 - event.clientX;
+      const dy = top + height / 2 - event.clientY;
+      const length = Math.hypot(dx, dy);
+      const hasDirection = event.detail > 0 && length >= 2;
+      const x = hasDirection ? dx / length : 0.6;
+      const y = hasDirection ? dy / length : -0.8;
+      const turn = x < 0 ? -1 : 1;
+      const pose = (push: number, sway: number, angle: number, sx: number, sy: number) =>
+        `translate(${x * push - y * sway}px, ${y * push + x * sway}px) rotate(${angle * turn}deg) scale(${sx}, ${sy})`;
+
+      const start = getComputedStyle(button).transform;
+      circle.recoil?.cancel();
+      const recoil = button.animate(
+        [
+          { offset: 0, transform: start, easing: "ease-out" },
+          { offset: 0.19, transform: pose(7, 1, 8, 0.86, 0.94), easing: "ease-in-out" },
+          { offset: 0.43, transform: pose(3, -3, -7, 1.06, 0.96), easing: "ease-in-out" },
+          { offset: 0.63, transform: pose(-2, 1.5, 4, 0.98, 1.03), easing: "ease-out" },
+          { offset: 0.81, transform: pose(1, -0.5, -2, 1.01, 0.99), easing: "ease-out" },
+          { offset: 1, transform: pose(0, 0, 0, 1, 1) },
+        ],
+        { duration: 330 },
+      );
+      circle.recoil = recoil;
+      recoil.onfinish = () => {
+        if (circle.recoil === recoil) circle.recoil = undefined;
+      };
+    }
+
+    function emitReactions(circle: Circle) {
+      const mood = moodForPercentage(circle.percentage);
+      const options = [...reactionEmoji[mood]];
+      const count = mood === "green" ? 3 : 2;
+      const frame = layer.getBoundingClientRect();
+      const portrait = circle.button.getBoundingClientRect();
+      const centerX = portrait.left - frame.left + portrait.width / 2;
+      const centerY = portrait.top - frame.top + portrait.height / 2;
+      const portraitRadius = Math.min(portrait.width, portrait.height) / 2;
+      const emojiRadius = desktop.matches ? 11 : 9;
+      const firstSide = Math.random() < 0.5 ? -1 : 1;
+      const { left, right, top, bottom } = layout.content;
+
+      for (let index = 0; index < count; index++) {
+        const side = index === 1 ? firstSide : -firstSide;
+        const angle = 0.15 + Math.random() * 0.55;
+        const wave = (4 + Math.random() * 5) * side;
+        const rawX = index === 0 ? centerX : centerX + side * Math.cos(angle) * portraitRadius;
+        const y = index === 0 ? centerY : centerY - Math.sin(angle) * portraitRadius;
+        const margin = emojiRadius + Math.abs(wave);
+        const x = Math.max(margin, Math.min(frame.width - margin, rawX));
+        const nearContent = x + margin > left && x - margin < right && y > top - emojiRadius;
+        const ceiling = nearContent ? Math.min(y, bottom + emojiRadius + 4) : emojiRadius;
+        const rise = Math.max(0, Math.min(38 + Math.random() * 16, y - ceiling));
+        const element = reactionTemplate.cloneNode() as HTMLElement;
+        element.textContent = options.splice(Math.floor(Math.random() * options.length), 1)[0]!;
+        element.style.left = `${x}px`;
+        element.style.top = `${y}px`;
+        element.style.opacity = "0";
+        layer.append(element);
+        reactions.push({
+          element,
+          startedAt: activeTime + index * 75,
+          duration: 900 + Math.random() * 250,
+          rise,
+          wave,
+        });
+      }
+      while (reactions.length > maxActiveReactions) reactions.shift()?.element.remove();
     }
 
     function renderReactions() {
       reactions = reactions.filter(({ element, startedAt, duration, rise, wave }) => {
         const progress = (activeTime - startedAt) / duration;
+        if (progress < 0) return true;
         if (progress >= 1) {
           element.remove();
           return false;
@@ -278,28 +382,35 @@
 
     function addIfRoom() {
       if (circles.length >= targetCount) return false;
-      const placement = findCirclePlacement(layout, circles.map((circle) => circle.placement));
+      const placement = findCirclePlacement(layout, circles.map((circle) => circle.placement), {
+        drift: preferredDrift(),
+      });
       if (!placement) return false;
 
-      const lifetime = circles.length === 0 ? firstLifetime : rotationInterval;
-      addCircle(placement, activeTime + lifetime);
+      addCircle(placement);
       return true;
     }
 
-    function replaceOldest(circle: Circle) {
-      const replacement = findCirclePlacement(
-        layout,
-        circles.slice(1).map((current) => current.placement),
-        circle.placement.point,
-      );
-      circle.element.remove();
-      circles.shift();
+    function replaceCompleted(staticMode: boolean) {
+      for (const circle of circles) {
+        const { completedAt, placement, element, button } = circle;
+        if (completedAt === undefined) continue;
+        if (!staticMode && activeTime < completedAt + completionHold + fadeDuration) continue;
 
-      if (replacement) {
-        const expiry = Math.max(circle.expiresAt + rotationInterval, activeTime + entranceDuration);
-        addCircle(replacement, expiry, circle.avatar);
-      } else {
-        nextFillAt = activeTime + rotationInterval - fadeDuration;
+        const others = circles.filter((current) => current !== circle);
+        const alternative = findCirclePlacement(
+          layout,
+          others.map((current) => current.placement),
+          { previous: placement.point, drift: preferredDrift() },
+        );
+        const restoreFocus = circle.restoreFocus &&
+          (document.activeElement === document.body || document.activeElement === button);
+
+        element.remove();
+        circles = others;
+        // The retiring circle still reserved this placement, so it remains free if no other fits.
+        const replacement = addCircle(alternative ?? placement, circle.avatar);
+        if (restoreFocus) replacement.button.focus({ preventScroll: true });
       }
     }
 
@@ -314,25 +425,35 @@
         return;
       }
 
-      if (lastFrameTime !== undefined) activeTime += Math.min(timestamp - lastFrameTime, 100);
+      const frameStep = lastFrameTime === undefined ? 0 : Math.min(timestamp - lastFrameTime, 100);
+      activeTime += frameStep;
       lastFrameTime = timestamp;
 
-      const oldest = circles[0];
-      if (oldest && activeTime >= oldest.expiresAt + fadeDuration) replaceOldest(oldest);
+      replaceCompleted(false);
       if (activeTime >= nextFillAt) {
         nextFillAt = addIfRoom() && circles.length < targetCount
           ? activeTime + entranceInterval
           : Infinity;
       }
 
-      for (const circle of circles) renderCircle(circle, false);
+      for (const circle of circles) renderCircle(circle, false, frameStep);
       renderReactions();
       if (hasAnimationWork()) frameId = requestAnimationFrame(tick);
       else lastFrameTime = undefined;
     }
 
     function hasAnimationWork() {
-      return circles.length > 0 || reactions.length > 0 || nextFillAt < Infinity;
+      return (
+        circles.some(
+          (circle) =>
+            !circle.entered ||
+            circle.completedAt !== undefined ||
+            circle.driftLimit.x > 0 ||
+            circle.driftLimit.y > 0,
+        ) ||
+        reactions.length > 0 ||
+        nextFillAt < Infinity
+      );
     }
 
     function syncPlayback() {
@@ -344,6 +465,11 @@
 
         for (const { element } of reactions) element.remove();
         reactions = [];
+        for (const circle of circles) {
+          circle.recoil?.cancel();
+          circle.recoil = undefined;
+        }
+        replaceCompleted(true);
         while (addIfRoom()) {
           // Render the composition in one pass, without staggering.
         }
@@ -353,16 +479,40 @@
       }
     }
 
-    const resize = new ResizeObserver(() => {
+    function reflow() {
       layout = measure();
-      circles = circles.filter(({ placement, element }) => {
-        if (isCirclePlacementValid(placement, layout)) return true;
-        element.remove();
+      const retained: CirclePlacement[] = [];
+      const displaced: Circle[] = [];
+      circles = circles.filter((circle) => {
+        if (isCirclePlacementValid(circle.placement, layout, retained)) {
+          retained.push(circle.placement);
+          positionCircle(circle, circle.placement);
+          return true;
+        }
+        displaced.push(circle);
         return false;
       });
-      if (circles.length < targetCount && nextFillAt === Infinity) nextFillAt = activeTime;
+      for (const circle of displaced) {
+        const placement = circle.completedAt === undefined
+          ? findCirclePlacement(layout, circles.map((current) => current.placement), {
+            drift: preferredDrift(),
+          })
+          : undefined;
+        if (placement) {
+          positionCircle(circle, placement);
+          circles.push(circle);
+        } else {
+          circle.element.remove();
+        }
+      }
+      if (circles.length < targetCount && nextFillAt === Infinity) {
+        nextFillAt = activeTime;
+      }
+      refreshDrift();
+      for (const circle of circles) renderCircle(circle, reducedMotion.matches);
       syncPlayback();
-    });
+    }
+    const resize = new ResizeObserver(reflow);
     resize.observe(section);
     for (const element of content) resize.observe(element);
 
@@ -374,6 +524,7 @@
 
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
+    desktop.addEventListener("change", reflow);
     syncPlayback();
   }
 </script>
