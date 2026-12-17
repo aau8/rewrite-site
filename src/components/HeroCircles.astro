@@ -4,7 +4,7 @@
   class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
 >
   <template>
-    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400"></span>
+    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 bg-cover bg-center"></span>
   </template>
 </div>
 
@@ -30,8 +30,12 @@
     const rotationInterval = 2000;
     const fadeDuration = 300;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const avatars = Array.from({ length: 16 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return `${import.meta.env.BASE_URL}images/hero-avatars/avatar-${number}.jpg`;
+    });
 
-    type Circle = { point: Point; element: HTMLElement };
+    type Circle = { point: Point; element: HTMLElement; avatar?: string };
     let circles: Circle[] = [];
     let visible = false;
     let clock: number | undefined;
@@ -53,13 +57,18 @@
       };
     }
 
-    function addCircle(point: Point) {
+    function addCircle(point: Point, previousAvatar?: string) {
+      const available = avatars.filter(
+        (url) => url !== previousAvatar && !circles.some((circle) => circle.avatar === url),
+      );
+      const avatar = available[Math.floor(Math.random() * available.length)];
       const element = template.cloneNode() as HTMLElement;
       element.style.width = element.style.height = `${circleDiameter}px`;
       element.style.left = `${point.x}px`;
       element.style.top = `${point.y}px`;
+      if (avatar) element.style.backgroundImage = `url("${avatar}")`;
       layer.append(element);
-      circles.push({ point, element });
+      circles.push({ point, element, avatar });
 
       if (!reducedMotion.matches) {
         element.animate(
@@ -136,7 +145,7 @@
           ) {
             circle.element.remove();
             circles = circles.filter((current) => current !== circle);
-            addCircle(replacement);
+            addCircle(replacement, circle.avatar);
           }
 
           animation.cancel();

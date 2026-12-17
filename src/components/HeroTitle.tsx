@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useInterval, useMedia } from "react-use";
 
 const phrases = [
+  "в курсовой",
   "в дипломе",
   "в ВКР",
   "в реферате",

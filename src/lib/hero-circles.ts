@@ -6,6 +6,7 @@ type Layout = { size: Size; content: Rect };
 export const circleDiameter = 32;
 const gap = 16;
 const inset = circleDiameter / 2 + gap;
+const horizontalInset = circleDiameter / 2 + 32;
 
 export function isCirclePositionValid(
   { x, y }: Point,
@@ -16,8 +17,8 @@ export function isCirclePositionValid(
   const dy = Math.max(content.top - y, 0, y - content.bottom);
 
   return (
-    x >= inset &&
-    x <= width - inset &&
+    x >= horizontalInset &&
+    x <= width - horizontalInset &&
     y >= inset &&
     y <= height - inset &&
     Math.hypot(dx, dy) >= inset &&
@@ -34,9 +35,9 @@ export function findCirclePosition(
     size: { width, height },
     content,
   } = layout;
-  const left = inset;
+  const left = horizontalInset;
   const top = inset;
-  const right = width - inset;
+  const right = width - horizontalInset;
   const bottom = height - inset;
   if (right < left || bottom < top) return;
 
