@@ -64,14 +64,43 @@ test("посетитель видит предложение и может ср�
   const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
   assert.ok(header);
   assert.match(header, /закодить\.рф/u);
+  const nav = header.match(/<nav\b[\s\S]*?<\/nav>/u)?.[0];
+  assert.equal(Boolean(nav), Object.values(site.sections).some(Boolean));
   for (const [id, enabled] of Object.entries(site.sections)) {
-    assert.equal(header.includes(`href="#${id}"`), enabled);
+    assert.equal(nav?.includes(`href="#${id}"`) ?? false, enabled);
   }
   const headline = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/u)?.[1];
   assert.ok(headline);
   const headlineText = headline.replace(/<br\s*\/?>/giu, " ").replace(/<[^>]+>/gu, "");
   assert.match(headlineText, /Устал исправлять ИИ\s+в дипломе\?/u);
   assert.match(html, /<a\b[^>]*href="https:\/\/t\.me\/aau_8"/u);
+});
+
+test("посетитель телефона видит кнопку меню и те же доступные разделы", () => {
+  const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
+  assert.ok(header);
+
+  const trigger = header.match(
+    /<button\b[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/u,
+  )?.[0];
+  const dialog = header.match(/<dialog\b[\s\S]*?<\/dialog>/u)?.[0];
+  if (!Object.values(site.sections).some(Boolean)) {
+    assert.equal(trigger, undefined);
+    assert.equal(dialog, undefined);
+    return;
+  }
+
+  assert.ok(trigger);
+  assert.match(trigger.replace(/<[^>]+>/gu, "").trim(), /^Меню$/u);
+  const dialogId = trigger.match(/\baria-controls="([^"]+)"/u)?.[1];
+  assert.ok(dialogId);
+  assert.ok(dialog);
+  assert.ok(dialog.includes(`id="${dialogId}"`));
+  assert.doesNotMatch(dialog.split(">")[0], /\sopen(?:[=\s]|$)/u);
+
+  for (const [id, enabled] of Object.entries(site.sections)) {
+    assert.equal(dialog.includes(`href="#${id}"`), enabled);
+  }
 });
 
 test("первые пять кейсов видны сразу, а остальные доступны через «Посмотреть ещё»", () => {

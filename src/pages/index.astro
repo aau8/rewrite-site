@@ -6,13 +6,14 @@ import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
 import { HeroTitle } from "../components/HeroTitle";
 import PageContainer from "../components/PageContainer.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import VideoSection from "../components/VideoSection.astro";
 import { site } from "../data/site";
 import "../styles/site.css";
 ---
 
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="scroll-pt-15 has-[#site-menu:modal]:overflow-hidden min-[761px]:scroll-pt-18">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,28 +25,7 @@ import "../styles/site.css";
     <title>{site.brand} — кодировка документов</title>
   </head>
   <body id="top" class="min-w-[280px] bg-background font-sans text-foreground scheme-light">
-    <header class="border-b border-foreground bg-accent">
-      <PageContainer class="flex min-h-[4.5rem] flex-wrap items-center justify-between gap-x-8 gap-y-3 max-[761px]:py-[0.65rem]">
-        <a
-          class="inline-flex items-center gap-2.5 text-[1.38rem] font-black tracking-[-0.055em] whitespace-nowrap"
-          href="#top"
-          aria-label={`${site.brand} — в начало`}
-        >
-          <span class="inline-grid size-8 place-items-center rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent" aria-hidden="true">
-            [ ]
-          </span>
-          {site.brand}
-        </a>
-        <nav
-          class="flex flex-wrap items-center gap-x-[clamp(0.8rem,3vw,2rem)] gap-y-1 text-[0.88rem] font-bold [&_a]:py-[0.4rem] [&_a]:underline-offset-[0.25em] [&_a:hover]:underline"
-          aria-label="Разделы сайта"
-        >
-          {site.sections.cases && <a href="#cases">Работы</a>}
-          {site.sections.video && <a href="#video">Как это работает</a>}
-          {site.sections.faq && <a href="#faq">FAQ</a>}
-        </nav>
-      </PageContainer>
-    </header>
+    <SiteHeader />
     <main>
       <PageContainer
         as="section"
