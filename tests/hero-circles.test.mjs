@@ -6,8 +6,10 @@ test("расстановка декоративных кругов выполн�
 
   assert.doesNotThrow(() =>
     findCirclePosition(
-      { width: 1200, height: 360 },
-      { left: 350, top: 80, right: 850, bottom: 270 },
+      {
+        size: { width: 1200, height: 360 },
+        content: { left: 350, top: 80, right: 850, bottom: 270 },
+      },
       [],
     ),
   );

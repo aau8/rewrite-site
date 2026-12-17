@@ -75,7 +75,7 @@
 
     function addIfRoom() {
       if (circles.length >= targetCount) return false;
-      const point = findCirclePosition(layout.size, layout.content, positionsExcept());
+      const point = findCirclePosition(layout, positionsExcept());
       if (!point) return false;
 
       addCircle(point);
@@ -114,8 +114,7 @@
 
       for (const circle of circles) {
         const replacement = findCirclePosition(
-          layout.size,
-          layout.content,
+          layout,
           positionsExcept(circle),
           circle.point,
         );
@@ -133,7 +132,7 @@
           if (
             canAnimate() &&
             circles.includes(circle) &&
-            isCirclePositionValid(replacement, layout.size, layout.content, positionsExcept(circle))
+            isCirclePositionValid(replacement, layout, positionsExcept(circle))
           ) {
             circle.element.remove();
             circles = circles.filter((current) => current !== circle);
@@ -149,7 +148,7 @@
       if (circles.length > 0) schedule(rotate, rotationInterval);
     }
 
-    function sync() {
+    function syncPlayback() {
       if (!canAnimate()) {
         stopClock();
         if (!reducedMotion.matches) return;
@@ -169,24 +168,24 @@
       layout = measure();
       const previousCount = circles.length;
       circles = circles.filter(({ point, element }) => {
-        if (isCirclePositionValid(point, layout.size, layout.content, [])) return true;
+        if (isCirclePositionValid(point, layout, [])) return true;
         element.remove();
         return false;
       });
       if (circles.length !== previousCount) stopClock();
-      sync();
+      syncPlayback();
     });
     resize.observe(section);
     for (const element of content) resize.observe(element);
 
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? false;
-      sync();
+      syncPlayback();
     });
     intersection.observe(section);
 
-    document.addEventListener("visibilitychange", sync);
-    reducedMotion.addEventListener("change", sync);
-    sync();
+    document.addEventListener("visibilitychange", syncPlayback);
+    reducedMotion.addEventListener("change", syncPlayback);
+    syncPlayback();
   }
 </script>

@@ -1,6 +1,7 @@
 export type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 type Rect = { left: number; top: number; right: number; bottom: number };
+type Layout = { size: Size; content: Rect };
 
 export const circleDiameter = 32;
 const gap = 16;
@@ -8,8 +9,7 @@ const inset = circleDiameter / 2 + gap;
 
 export function isCirclePositionValid(
   { x, y }: Point,
-  { width, height }: Size,
-  content: Rect,
+  { size: { width, height }, content }: Layout,
   occupied: Point[],
 ): boolean {
   const dx = Math.max(content.left - x, 0, x - content.right);
@@ -26,16 +26,20 @@ export function isCirclePositionValid(
 }
 
 export function findCirclePosition(
-  size: Size,
-  content: Rect,
+  layout: Layout,
   occupied: Point[],
   previous?: Point,
 ): Point | undefined {
-  const { width, height } = size;
+  const {
+    size: { width, height },
+    content,
+  } = layout;
   const left = inset;
   const top = inset;
   const right = width - inset;
   const bottom = height - inset;
+  if (right < left || bottom < top) return;
+
   const middleTop = Math.max(top, content.top - inset);
   const middleBottom = Math.min(bottom, content.bottom + inset);
   const regions = [
@@ -48,7 +52,7 @@ export function findCirclePosition(
   function isAvailable(point: Point) {
     return (
       (!previous || Math.hypot(point.x - previous.x, point.y - previous.y) >= gap) &&
-      isCirclePositionValid(point, size, content, occupied)
+      isCirclePositionValid(point, layout, occupied)
     );
   }
 
@@ -69,5 +73,27 @@ export function findCirclePosition(
       y: top + Math.random() * (bottom - top),
     };
     if (isAvailable(point)) return point;
+  }
+
+  // Check narrow gaps that random sampling can miss, including the frame edges.
+  for (let row = 0; row <= Math.ceil(bottom - top); row++) {
+    const y = Math.min(top + row, bottom);
+    const dy = Math.max(content.top - y, 0, y - content.bottom);
+    const clearance = Math.sqrt(Math.max(0, inset ** 2 - dy ** 2));
+    const ranges: [number, number][] =
+      clearance === 0
+        ? [[left, right]]
+        : [
+            [left, Math.min(right, content.left - clearance)],
+            [Math.max(left, content.right + clearance), right],
+          ];
+
+    for (const [from, to] of ranges) {
+      if (from > to) continue;
+      for (let column = 0; column <= Math.ceil(to - from); column++) {
+        const point = { x: Math.min(from + column, to), y };
+        if (isAvailable(point)) return point;
+      }
+    }
   }
 }
