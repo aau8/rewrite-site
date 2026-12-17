@@ -10,8 +10,9 @@ const sections = [
   { id: "faq", label: "FAQ" },
 ] as const;
 const links = sections.filter(({ id }) => site.sections[id]);
-const linkStyle =
-  "rounded-md font-bold underline-offset-4 hover:underline aria-[current=location]:bg-secondary aria-[current=location]:text-secondary-foreground aria-[current=location]:underline";
+const linkStyle = "group/header-link rounded-md font-bold";
+const linkLabelStyle =
+  "relative inline-block after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:mt-0.5 after:h-0.5 after:rounded-full after:bg-current after:origin-left after:[transform:scaleX(var(--header-underline,0))] after:content-[''] motion-safe:after:transition-transform motion-safe:after:duration-200 motion-safe:after:ease-out group-hover/header-link:[--header-underline:1] group-focus-visible/header-link:[--header-underline:1] group-aria-[current=location]/header-link:[--header-underline:1]";
 ---
 
 <header
@@ -21,7 +22,7 @@ const linkStyle =
   <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-xl motion-safe:transition-shadow motion-safe:duration-300">
     <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15">
       <a
-        class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
+        class="group/header-link inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
         href="#top"
         aria-label={`${site.brand} — в начало`}
       >
@@ -31,7 +32,7 @@ const linkStyle =
         >
           [ ]
         </span>
-        {site.brand}
+        <span class={linkLabelStyle}>{site.brand}</span>
       </a>
       {links.length > 0 && (
         <>
@@ -45,7 +46,7 @@ const linkStyle =
                 href={`#${id}`}
                 data-section-link
               >
-                {label}
+                <span class={linkLabelStyle}>{label}</span>
               </a>
             ))}
           </nav>
@@ -96,7 +97,7 @@ const linkStyle =
               href={`#${id}`}
               data-section-link
             >
-              {label}
+              <span class={linkLabelStyle}>{label}</span>
             </a>
           ))}
         </nav>
