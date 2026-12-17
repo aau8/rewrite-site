@@ -16,10 +16,10 @@ const linkStyle =
 
 <header
   id="site-header"
-  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem]"
+  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 mx-auto py-[10px] max-w-[70rem] data-[scrolled]:max-w-[900px]"
 >
-  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs">
-    <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15 min-[761px]:group-data-[compact]:h-15 motion-safe:transition-[height]">
+  <div class="pointer-events-auto bg-white rounded-full border border-gray-100 shadow-xs group-data-[scrolled]:shadow-md">
+    <PageContainer class="flex h-12 items-center justify-between gap-2 min-[761px]:h-15">
       <a
         class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap"
         href="#top"
@@ -140,7 +140,7 @@ const linkStyle =
     function update() {
       frame = 0;
       const { scrollY, innerHeight } = window;
-      header.toggleAttribute("data-compact", desktop.matches && scrollY >= 48);
+      header.toggleAttribute("data-scrolled", scrollY > 20);
 
       // Keep native anchor selection at its landing position, even if the page cannot scroll farther.
       if (anchor) {
