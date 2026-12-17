@@ -62,3 +62,8 @@
     outline-offset: 4px;
   }
 }
+
+html,
+body {
+  min-width: 320px;
+}

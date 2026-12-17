@@ -10,7 +10,25 @@ import {
 import { useEffect, useState } from "react";
 import { useInterval, useMedia } from "react-use";
 
-const phrases = ["в курсовой", "в дипломе", "в ВКР", "в реферате", "в статье", "в диссертации"];
+const phrases = [
+  "в курсовой",
+  "в дипломе",
+  "в ВКР",
+  "в реферате",
+  "в статье",
+  "в диссертации",
+];
+const initialBadgePercentage = 92.25;
+const badgePercentages = [
+  initialBadgePercentage,
+  36.73,
+  58.4,
+  74.62,
+  48.08,
+  96.31,
+  31.9,
+  82.51,
+];
 
 const effects = {
   slide: {
@@ -56,68 +74,93 @@ interface HeroTitleProps {
   effect?: Effect;
 }
 
-function HeroAiBadge({ reducedMotion }: { reducedMotion: boolean }) {
-  const progress = useMotionValue(0);
-  const rotate = useTransform(progress, [0, 1], [0, 30]);
+function HeroAiBadge({
+  target,
+  reducedMotion,
+}: {
+  target: number;
+  reducedMotion: boolean;
+}) {
+  const value = useMotionValue(initialBadgePercentage);
   const percentage = useTransform(
-    progress,
-    (value) => `${(value * 92.25).toFixed(2).replace(".", ",")}%`,
+    value,
+    (number) => `${number.toFixed(2).replace(".", ",")}%`,
   );
 
   useEffect(() => {
     if (reducedMotion) {
-      progress.set(1);
+      value.set(target);
       return;
     }
+    if (value.get() === target) return;
 
-    const playback = animate(progress, 1, { duration: 1.5, ease: "easeInOut" });
+    const playback = animate(value, target, {
+      duration: 0.6,
+      ease: "easeInOut",
+    });
     return () => playback.stop();
-  }, [progress, reducedMotion]);
+  }, [value, target, reducedMotion]);
 
   return (
     <span
       aria-hidden="true"
       data-hero-content
-      className="absolute right-[-0.7em] bottom-[calc(100%+1.25em)] z-10 inline-flex text-[0.36em] leading-none md:right-[-1.3em]"
+      className="absolute right-[-0.9em] bottom-[80%] z-10 inline-flex w-max translate-x-[30%] rotate-[15deg] items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[0.36em] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums [-webkit-text-size-adjust:100%] [text-size-adjust:100%]"
     >
-      <motion.span
-        className="inline-flex origin-left items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums"
-        style={{ rotate }}
-      >
-        <img
-          src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
-          alt=""
-          className="size-[1.2em] shrink-0"
-          width={20}
-          height={20}
-        />
-        <motion.span className="min-w-[5.55ch] text-right">{percentage}</motion.span>
-      </motion.span>
+      <img
+        src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
+        alt=""
+        className="size-[1.2em] shrink-0"
+        width={20}
+        height={20}
+      />
+      <motion.span className="shrink-0">{percentage}</motion.span>
     </span>
   );
 }
 
 export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)", false);
-  const [index, setIndex] = useState(0);
+  const [heading, setHeading] = useState({
+    index: 0,
+    percentage: initialBadgePercentage,
+  });
 
   useInterval(
     () => {
-      setIndex((previous) => (previous + 1) % phrases.length);
+      const sample = Math.random();
+      setHeading((previous) => {
+        const candidates = badgePercentages.filter(
+          (number) => number !== previous.percentage,
+        );
+        return {
+          index: (previous.index + 1) % phrases.length,
+          percentage: candidates[Math.floor(sample * candidates.length)]!,
+        };
+      });
     },
     reducedMotion ? null : 3_000,
   );
 
-  const active = reducedMotion ? 0 : index;
+  const active = reducedMotion ? 0 : heading.index;
   const phrase = `${phrases[active]}?`;
+  const targetPercentage = reducedMotion
+    ? initialBadgePercentage
+    : heading.percentage;
 
   return (
     <MotionConfig reducedMotion="user">
-      <h1 className="text-4xl font-bold tracking-tight md:text-6xl text-center">
-        Устали исправлять{" "}
-        <span className="relative inline-block">
-          ИИ
-          <HeroAiBadge reducedMotion={reducedMotion} />
+      <h1 className="text-4xl font-bold tracking-tight md:text-6xl text-center max-[359px]:text-[clamp(1.75rem,10vw,2.25rem)]">
+        Устали{" "}
+        <span className="inline-block whitespace-nowrap">
+          исправлять&nbsp;
+          <span className="relative inline-block">
+            ИИ
+            <HeroAiBadge
+              target={targetPercentage}
+              reducedMotion={reducedMotion}
+            />
+          </span>
         </span>
         <br />
         <span className="inline-grid overflow-hidden align-bottom [perspective:500px]">
