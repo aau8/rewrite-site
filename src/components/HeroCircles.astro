@@ -1,0 +1,192 @@
+<div
+  data-hero-circles
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+>
+  <template>
+    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400"></span>
+  </template>
+</div>
+
+<script>
+  import { circleDiameter, findCirclePosition, isCirclePositionValid } from "@/lib/hero-circles";
+  import type { Point } from "@/lib/hero-circles";
+
+  const layer = document.querySelector<HTMLElement>("[data-hero-circles]");
+  const section = layer?.parentElement;
+  const template = layer?.querySelector("template")?.content.querySelector("span");
+
+  if (layer && section && template) {
+    decorateHero(layer, section, template);
+  }
+
+  function decorateHero(layer: HTMLElement, section: HTMLElement, template: HTMLElement) {
+    const content = [...section.querySelectorAll("h1, [data-hero-content]")];
+    if (content.length === 0) return;
+
+    const targetCount = 6;
+    const entranceDuration = 450;
+    const entranceInterval = 250;
+    const rotationInterval = 2000;
+    const fadeDuration = 300;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    type Circle = { point: Point; element: HTMLElement };
+    let circles: Circle[] = [];
+    let visible = false;
+    let clock: number | undefined;
+    let fade: Animation | undefined;
+    let layout = measure();
+
+    function measure() {
+      const frame = layer.getBoundingClientRect();
+      const boxes = content.map((element) => element.getBoundingClientRect());
+
+      return {
+        size: { width: frame.width, height: frame.height },
+        content: {
+          left: Math.min(...boxes.map((box) => box.left)) - frame.left,
+          top: Math.min(...boxes.map((box) => box.top)) - frame.top,
+          right: Math.max(...boxes.map((box) => box.right)) - frame.left,
+          bottom: Math.max(...boxes.map((box) => box.bottom)) - frame.top,
+        },
+      };
+    }
+
+    function addCircle(point: Point) {
+      const element = template.cloneNode() as HTMLElement;
+      element.style.width = element.style.height = `${circleDiameter}px`;
+      element.style.left = `${point.x}px`;
+      element.style.top = `${point.y}px`;
+      layer.append(element);
+      circles.push({ point, element });
+
+      if (!reducedMotion.matches) {
+        element.animate(
+          [{ opacity: 0, scale: "0.1" }, { opacity: 1, scale: "1" }],
+          { duration: entranceDuration, easing: "ease-out" },
+        );
+      }
+    }
+
+    function positionsExcept(except?: Circle) {
+      return circles.filter((circle) => circle !== except).map(({ point }) => point);
+    }
+
+    function addIfRoom() {
+      if (circles.length >= targetCount) return false;
+      const point = findCirclePosition(layout.size, layout.content, positionsExcept());
+      if (!point) return false;
+
+      addCircle(point);
+      return true;
+    }
+
+    function stopClock() {
+      window.clearTimeout(clock);
+      clock = undefined;
+      fade?.cancel();
+      fade = undefined;
+    }
+
+    function canAnimate() {
+      return visible && !document.hidden && !reducedMotion.matches;
+    }
+
+    function schedule(next: () => void, delay: number) {
+      clock = window.setTimeout(() => {
+        clock = undefined;
+        if (canAnimate()) next();
+        else stopClock();
+      }, delay);
+    }
+
+    function populate() {
+      if (addIfRoom()) schedule(populate, entranceInterval);
+      else if (circles.length > 0) schedule(rotate, rotationInterval);
+    }
+
+    function rotate() {
+      if (addIfRoom()) {
+        schedule(populate, entranceInterval);
+        return;
+      }
+
+      for (const circle of circles) {
+        const replacement = findCirclePosition(
+          layout.size,
+          layout.content,
+          positionsExcept(circle),
+          circle.point,
+        );
+        if (!replacement) continue;
+
+        const animation = circle.element.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: fadeDuration,
+          fill: "forwards",
+        });
+        fade = animation;
+        animation.onfinish = () => {
+          if (fade !== animation) return;
+          fade = undefined;
+
+          if (
+            canAnimate() &&
+            circles.includes(circle) &&
+            isCirclePositionValid(replacement, layout.size, layout.content, positionsExcept(circle))
+          ) {
+            circle.element.remove();
+            circles = circles.filter((current) => current !== circle);
+            addCircle(replacement);
+          }
+
+          animation.cancel();
+          if (canAnimate()) schedule(rotate, rotationInterval - fadeDuration);
+        };
+        return;
+      }
+
+      if (circles.length > 0) schedule(rotate, rotationInterval);
+    }
+
+    function sync() {
+      if (!canAnimate()) {
+        stopClock();
+        if (!reducedMotion.matches) return;
+
+        for (const { element } of circles) {
+          for (const animation of element.getAnimations()) animation.cancel();
+        }
+        while (addIfRoom()) {
+          // Render the composition in one pass, without staggering.
+        }
+      } else if (clock === undefined && fade === undefined) {
+        populate();
+      }
+    }
+
+    const resize = new ResizeObserver(() => {
+      layout = measure();
+      const previousCount = circles.length;
+      circles = circles.filter(({ point, element }) => {
+        if (isCirclePositionValid(point, layout.size, layout.content, [])) return true;
+        element.remove();
+        return false;
+      });
+      if (circles.length !== previousCount) stopClock();
+      sync();
+    });
+    resize.observe(section);
+    for (const element of content) resize.observe(element);
+
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? false;
+      sync();
+    });
+    intersection.observe(section);
+
+    document.addEventListener("visibilitychange", sync);
+    reducedMotion.addEventListener("change", sync);
+    sync();
+  }
+</script>

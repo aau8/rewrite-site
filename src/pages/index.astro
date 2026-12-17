@@ -3,6 +3,7 @@ import { Send } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
+import HeroCircles from "../components/HeroCircles.astro";
 import { HeroTitle } from "../components/HeroTitle";
 import PageContainer from "../components/PageContainer.astro";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -34,15 +35,19 @@ import "../styles/site.css";
     <main>
       <PageContainer
         as="section"
-        class="pt-[clamp(3rem,8vw,7rem)] pb-20 flex flex-col items-center"
+        class="relative isolate pt-[clamp(3rem,8vw,7rem)] pb-20 flex flex-col items-center"
         aria-label="Кодировка документов"
       >
+        <HeroCircles />
         <HeroTitle client:load effect="stagger" />
-        <p class="my-[1.6rem] max-w-[33rem] text-[clamp(1rem,2vw,1.1rem)] text-muted-foreground text-center">
+        <p
+          data-hero-content
+          class="my-[1.6rem] max-w-[33rem] text-[clamp(1rem,2vw,1.1rem)] text-muted-foreground text-center"
+        >
           Кодировка документов по отчёту Антиплагиата. Онлайн-сервис в
           разработке, а заказать кодировку уже можно в личных сообщениях.
         </p>
-        <div class="flex flex-wrap gap-[0.7rem]">
+        <div data-hero-content class="flex flex-wrap gap-[0.7rem]">
           {site.contacts.telegram && (
             <div class="flex items-center gap-3">
               Написать в
