@@ -4,20 +4,67 @@
   class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
 >
   <template>
-    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 bg-cover bg-center"></span>
+    <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 bg-cover bg-center">
+      <svg viewBox="0 0 32 32" class="absolute inset-0 size-full fill-none" focusable="false">
+        <circle cx="16" cy="16" r="14.75" stroke-width="2.5" class="stroke-white/70"></circle>
+        <circle
+          data-circle-progress
+          cx="16"
+          cy="16"
+          r="14.75"
+          pathLength="100"
+          stroke-dasharray="100 100"
+          stroke-dashoffset="100"
+          stroke-width="2.5"
+          transform="rotate(-90 16 16)"
+          class="stroke-current"
+        ></circle>
+      </svg>
+      <span
+        data-circle-percentage
+        class="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[0.625rem] leading-none font-bold tabular-nums"
+      ></span>
+    </span>
   </template>
 </div>
 
 <script>
-  import { circleDiameter, findCirclePosition, isCirclePositionValid } from "@/lib/hero-circles";
-  import type { Point } from "@/lib/hero-circles";
+  import {
+    circleDiameter,
+    findCirclePlacement,
+    isCirclePlacementValid,
+    labelSize,
+  } from "@/lib/hero-circles";
+  import type { CirclePlacement } from "@/lib/hero-circles";
 
   const layer = document.querySelector<HTMLElement>("[data-hero-circles]");
   const section = layer?.parentElement;
   const template = layer?.querySelector("template")?.content.querySelector("span");
 
+  const colorStops = [
+    { value: 0, color: "#15803d" },
+    { value: 10, color: "#a16207" },
+    { value: 16, color: "#a16207" },
+    { value: 20, color: "#c2410c" },
+    { value: 45, color: "#c2410c" },
+    { value: 50, color: "#b42318" },
+  ];
+
   if (layer && section && template) {
     decorateHero(layer, section, template);
+  }
+
+  function percentageColor(value: number) {
+    for (let index = 1; index < colorStops.length; index++) {
+      const lower = colorStops[index - 1]!;
+      const upper = colorStops[index]!;
+      if (value > upper.value) continue;
+      if (lower.color === upper.color) return lower.color;
+      const lowerWeight = (100 * (upper.value - value)) / (upper.value - lower.value);
+      return `color-mix(in srgb, ${lower.color} ${lowerWeight}%, ${upper.color})`;
+    }
+
+    return colorStops.at(-1)!.color;
   }
 
   function decorateHero(layer: HTMLElement, section: HTMLElement, template: HTMLElement) {
@@ -29,17 +76,30 @@
     const entranceInterval = 250;
     const rotationInterval = 2000;
     const fadeDuration = 300;
+    const firstLifetime = (targetCount - 1) * entranceInterval + entranceDuration + rotationInterval;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const avatars = Array.from({ length: 16 }, (_, index) => {
       const number = String(index + 1).padStart(2, "0");
       return `${import.meta.env.BASE_URL}images/hero-avatars/avatar-${number}.jpg`;
     });
 
-    type Circle = { point: Point; element: HTMLElement; avatar?: string };
+    type Circle = {
+      placement: CirclePlacement;
+      element: HTMLElement;
+      ring: SVGCircleElement;
+      label: HTMLElement;
+      avatar?: string;
+      initialPercentage: number;
+      startedAt: number;
+      expiresAt: number;
+      entered: boolean;
+    };
     let circles: Circle[] = [];
     let visible = false;
-    let clock: number | undefined;
-    let fade: Animation | undefined;
+    let activeTime = 0;
+    let lastFrameTime: number | undefined;
+    let frameId: number | undefined;
+    let nextFillAt = 0;
     let layout = measure();
 
     function measure() {
@@ -57,131 +117,143 @@
       };
     }
 
-    function addCircle(point: Point, previousAvatar?: string) {
+    function addCircle(
+      placement: CirclePlacement,
+      earliestExpiry: number,
+      previousAvatar?: string,
+    ) {
       const available = avatars.filter(
         (url) => url !== previousAvatar && !circles.some((circle) => circle.avatar === url),
       );
       const avatar = available[Math.floor(Math.random() * available.length)];
-      const element = template.cloneNode() as HTMLElement;
+      const element = template.cloneNode(true) as HTMLElement;
+      const ring = element.querySelector<SVGCircleElement>("[data-circle-progress]")!;
+      const label = element.querySelector<HTMLElement>("[data-circle-percentage]")!;
+      const { point, label: labelPosition } = placement;
       element.style.width = element.style.height = `${circleDiameter}px`;
       element.style.left = `${point.x}px`;
       element.style.top = `${point.y}px`;
       if (avatar) element.style.backgroundImage = `url("${avatar}")`;
-      layer.append(element);
-      circles.push({ point, element, avatar });
+      label.style.width = `${labelSize.width}px`;
+      label.style.height = `${labelSize.height}px`;
+      label.style.left = `${circleDiameter / 2 + labelPosition.x - point.x}px`;
+      label.style.top = `${circleDiameter / 2 + labelPosition.y - point.y}px`;
 
-      if (!reducedMotion.matches) {
-        element.animate(
-          [{ opacity: 0, scale: "0.1" }, { opacity: 1, scale: "1" }],
-          { duration: entranceDuration, easing: "ease-out" },
-        );
-      }
+      const lastExpiry = circles.at(-1)?.expiresAt;
+      const circle: Circle = {
+        placement,
+        element,
+        ring,
+        label,
+        avatar,
+        initialPercentage: 10 + Math.floor(Math.random() * 91),
+        startedAt: activeTime,
+        expiresAt: lastExpiry === undefined
+          ? earliestExpiry
+          : Math.max(earliestExpiry, lastExpiry + rotationInterval),
+        entered: false,
+      };
+      renderCircle(circle, reducedMotion.matches);
+      circles.push(circle);
+      layer.append(element);
     }
 
-    function positionsExcept(except?: Circle) {
-      return circles.filter((circle) => circle !== except).map(({ point }) => point);
+    function renderCircle(circle: Circle, staticMode: boolean) {
+      const { element, ring, label, initialPercentage, startedAt, expiresAt } = circle;
+      const elapsed = activeTime - startedAt;
+      const progress = Math.min(1, elapsed / (expiresAt - startedAt));
+      const remaining = initialPercentage * (1 - progress);
+      const value = `${Math.ceil(remaining)}%`;
+      if (label.textContent !== value) label.textContent = value;
+      element.style.color = percentageColor(remaining);
+      ring.setAttribute("stroke-dashoffset", String(100 * (1 - progress)));
+
+      if (staticMode || elapsed >= entranceDuration) circle.entered = true;
+      const entrance = circle.entered ? 1 : 1 - (1 - elapsed / entranceDuration) ** 3;
+      const fade = staticMode ? 0 : Math.max(0, (activeTime - expiresAt) / fadeDuration);
+      element.style.opacity = String(entrance * (1 - fade));
+      element.style.scale = String(0.1 + 0.9 * entrance);
+      label.style.marginTop = `${4 * (1 - entrance)}px`;
     }
 
     function addIfRoom() {
       if (circles.length >= targetCount) return false;
-      const point = findCirclePosition(layout, positionsExcept());
-      if (!point) return false;
+      const placement = findCirclePlacement(layout, circles.map((circle) => circle.placement));
+      if (!placement) return false;
 
-      addCircle(point);
+      const lifetime = circles.length === 0 ? firstLifetime : rotationInterval;
+      addCircle(placement, activeTime + lifetime);
       return true;
     }
 
-    function stopClock() {
-      window.clearTimeout(clock);
-      clock = undefined;
-      fade?.cancel();
-      fade = undefined;
+    function replaceOldest(circle: Circle) {
+      const replacement = findCirclePlacement(
+        layout,
+        circles.slice(1).map((current) => current.placement),
+        circle.placement.point,
+      );
+      circle.element.remove();
+      circles.shift();
+
+      if (replacement) {
+        const expiry = Math.max(circle.expiresAt + rotationInterval, activeTime + entranceDuration);
+        addCircle(replacement, expiry, circle.avatar);
+      } else {
+        nextFillAt = activeTime + rotationInterval - fadeDuration;
+      }
     }
 
     function canAnimate() {
       return visible && !document.hidden && !reducedMotion.matches;
     }
 
-    function schedule(next: () => void, delay: number) {
-      clock = window.setTimeout(() => {
-        clock = undefined;
-        if (canAnimate()) next();
-        else stopClock();
-      }, delay);
-    }
-
-    function populate() {
-      if (addIfRoom()) schedule(populate, entranceInterval);
-      else if (circles.length > 0) schedule(rotate, rotationInterval);
-    }
-
-    function rotate() {
-      if (addIfRoom()) {
-        schedule(populate, entranceInterval);
+    function tick(timestamp: number) {
+      frameId = undefined;
+      if (!canAnimate()) {
+        lastFrameTime = undefined;
         return;
       }
 
-      for (const circle of circles) {
-        const replacement = findCirclePosition(
-          layout,
-          positionsExcept(circle),
-          circle.point,
-        );
-        if (!replacement) continue;
+      if (lastFrameTime !== undefined) activeTime += Math.min(timestamp - lastFrameTime, 100);
+      lastFrameTime = timestamp;
 
-        const animation = circle.element.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: fadeDuration,
-          fill: "forwards",
-        });
-        fade = animation;
-        animation.onfinish = () => {
-          if (fade !== animation) return;
-          fade = undefined;
-
-          if (
-            canAnimate() &&
-            circles.includes(circle) &&
-            isCirclePositionValid(replacement, layout, positionsExcept(circle))
-          ) {
-            circle.element.remove();
-            circles = circles.filter((current) => current !== circle);
-            addCircle(replacement, circle.avatar);
-          }
-
-          animation.cancel();
-          if (canAnimate()) schedule(rotate, rotationInterval - fadeDuration);
-        };
-        return;
+      const oldest = circles[0];
+      if (oldest && activeTime >= oldest.expiresAt + fadeDuration) replaceOldest(oldest);
+      if (activeTime >= nextFillAt) {
+        nextFillAt = addIfRoom() && circles.length < targetCount
+          ? activeTime + entranceInterval
+          : Infinity;
       }
 
-      if (circles.length > 0) schedule(rotate, rotationInterval);
+      for (const circle of circles) renderCircle(circle, false);
+      if (circles.length > 0 || nextFillAt < Infinity) frameId = requestAnimationFrame(tick);
+      else lastFrameTime = undefined;
     }
 
     function syncPlayback() {
       if (!canAnimate()) {
-        stopClock();
+        if (frameId !== undefined) cancelAnimationFrame(frameId);
+        frameId = undefined;
+        lastFrameTime = undefined;
         if (!reducedMotion.matches) return;
 
-        for (const { element } of circles) {
-          for (const animation of element.getAnimations()) animation.cancel();
-        }
         while (addIfRoom()) {
           // Render the composition in one pass, without staggering.
         }
-      } else if (clock === undefined && fade === undefined) {
-        populate();
+        for (const circle of circles) renderCircle(circle, true);
+      } else if (frameId === undefined && (circles.length > 0 || nextFillAt < Infinity)) {
+        frameId = requestAnimationFrame(tick);
       }
     }
 
     const resize = new ResizeObserver(() => {
       layout = measure();
-      const previousCount = circles.length;
-      circles = circles.filter(({ point, element }) => {
-        if (isCirclePositionValid(point, layout, [])) return true;
+      circles = circles.filter(({ placement, element }) => {
+        if (isCirclePlacementValid(placement, layout)) return true;
         element.remove();
         return false;
       });
-      if (circles.length !== previousCount) stopClock();
+      if (circles.length < targetCount && nextFillAt === Infinity) nextFillAt = activeTime;
       syncPlayback();
     });
     resize.observe(section);
