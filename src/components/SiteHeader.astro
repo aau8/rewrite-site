@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "../data/site";
 import PageContainer from "./PageContainer.astro";
+import TelegramButton from "./TelegramButton.astro";
 
 const sections = [
   { id: "cases", label: "Работы" },
@@ -16,18 +17,18 @@ const linkStyle =
 
 <header
   id="site-header"
-  class="group pointer-events-none sticky top-0 z-30 h-15 min-[761px]:h-18 py-[10px]"
+  class="group pointer-events-none sticky top-0 z-30 h-[60px] pt-[10px]"
 >
   <div class="mx-auto flex w-fit max-w-full items-center">
-    <div class="pointer-events-auto w-[70rem] min-w-0 max-w-[70rem] rounded-full border border-gray-100 bg-white shadow-xs group-data-[scrolled]:max-w-[900px] group-data-[scrolled]:shadow-xl motion-safe:transition-[max-width,box-shadow] motion-safe:duration-300">
-      <PageContainer class="flex h-12 items-center justify-between gap-2 max-[400px]:group-data-[past-hero]:w-[calc(100%_-_1rem)] max-[400px]:motion-safe:transition-[width] max-[400px]:motion-safe:duration-300 min-[761px]:h-15">
+    <div class="pointer-events-auto h-[50px] w-[70rem] min-w-0 max-w-[70rem] rounded-full border border-gray-100 bg-white shadow-xs group-data-[scrolled]:max-w-[900px] group-data-[scrolled]:shadow-xl motion-safe:transition-[max-width,box-shadow] motion-safe:duration-300">
+      <PageContainer class="flex h-full items-center justify-between gap-2 max-[400px]:group-data-[past-hero]:w-[calc(100%_-_1rem)] max-[400px]:motion-safe:transition-[width] max-[400px]:motion-safe:duration-300">
         <a
-          class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap max-[360px]:group-data-[past-hero]:gap-0 max-[360px]:motion-safe:transition-[gap] max-[360px]:motion-safe:duration-300"
+          class="inline-flex items-center gap-2.5 text-xl font-black tracking-[-0.055em] whitespace-nowrap max-[400px]:group-data-[past-hero]:gap-0 max-[400px]:motion-safe:transition-[gap] max-[400px]:motion-safe:duration-300"
           href="#top"
           aria-label={`${site.brand} — в начало`}
         >
           <span
-            class="inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent max-[360px]:group-data-[past-hero]:w-0 max-[360px]:group-data-[past-hero]:opacity-0 max-[360px]:motion-safe:transition-[width,opacity] max-[360px]:motion-safe:duration-300"
+            class="inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-[0.45rem] bg-primary font-mono text-[0.85rem] font-extrabold whitespace-pre text-accent max-[400px]:group-data-[past-hero]:w-0 max-[400px]:group-data-[past-hero]:opacity-0 max-[400px]:motion-safe:transition-[width,opacity] max-[400px]:motion-safe:duration-300"
             aria-hidden="true"
           >
             [ ]
@@ -68,23 +69,11 @@ const linkStyle =
     </div>
     {site.contacts.telegram && (
       <div
-        class="grid w-0 shrink-0 grid-cols-[minmax(0,1fr)] place-items-center group-data-[past-hero]:w-24 motion-safe:transition-[width] motion-safe:duration-300"
+        class="grid w-0 shrink-0 grid-cols-[minmax(0,1fr)] place-items-center group-data-[past-hero]:w-[62px] min-[361px]:group-data-[past-hero]:w-[144px] motion-safe:transition-[width] motion-safe:duration-300"
         data-header-contact
         inert
       >
-        <a
-          class={buttonVariants({
-            variant: "outline",
-            size: null,
-            className:
-              "invisible size-3 overflow-hidden rounded-full! opacity-0 group-data-[past-hero]:pointer-events-auto group-data-[past-hero]:visible group-data-[past-hero]:h-[calc(var(--spacing)*12+2px)] group-data-[past-hero]:w-21 group-data-[past-hero]:opacity-100 min-[761px]:group-data-[past-hero]:h-[calc(var(--spacing)*15+2px)] motion-safe:transition-[width,height,opacity,visibility,color,background-color,border-color] motion-safe:duration-300",
-          })}
-          href={site.contacts.telegram}
-        >
-          <span class="whitespace-nowrap opacity-0 group-data-[past-hero]:opacity-100 motion-safe:transition-opacity motion-safe:duration-150 motion-safe:group-data-[past-hero]:delay-150">
-            Написать
-          </span>
-        </a>
+        <TelegramButton href={site.contacts.telegram} placement="header" />
       </div>
     )}
   </div>
