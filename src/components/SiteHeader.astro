@@ -161,6 +161,8 @@ const linkStyle =
 
     if (dialog && trigger) {
       trigger.addEventListener("click", () => {
+        // Native dialog restores the previously focused element; a tap need not focus a button.
+        trigger.focus({ preventScroll: true });
         dialog.showModal();
         trigger.setAttribute("aria-expanded", "true");
       });
