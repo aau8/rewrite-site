@@ -8,6 +8,7 @@ import { site } from "../src/data/site.ts";
 
 let server;
 let html;
+let baseUrl;
 
 function getSection(id) {
   const section = html.match(
@@ -38,10 +39,10 @@ before(async () => {
     stdio: "inherit",
   });
 
-  const url = `http://${host}:${port}/`;
+  baseUrl = `http://${host}:${port}/`;
   for (let attempt = 0; attempt < 50; attempt += 1) {
     if (server.exitCode !== null) assert.fail("SSR-сервер остановился до первого ответа");
-    const response = await fetch(url).catch(() => undefined);
+    const response = await fetch(baseUrl).catch(() => undefined);
     if (response) {
       assert.equal(response.status, 200);
       html = await response.text();
@@ -212,4 +213,27 @@ test("иконки первого экрана и все аватарки вст
     ),
   );
   assert.ok(!/<img\b[^>]*(?:hero-ai-(?:sparkles|present|absent)\.svg|hero-avatars\/)/u.test(html));
+});
+
+test("поисковые роботы находят карту с канонической главной страницей", async () => {
+  const robots = await fetch(new URL("robots.txt", baseUrl));
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get("content-type"), /^text\/plain\b/u);
+  const directives = await robots.text();
+  assert.match(directives, /^User-agent: \*$/mu);
+  assert.doesNotMatch(directives, /^Disallow:[ \t]*\S/mu);
+
+  const sitemap = await fetch(new URL("sitemap.xml", baseUrl));
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get("content-type"), /^(?:application|text)\/xml\b/u);
+  assert.match(directives, /^Sitemap: https:\/\/zakodit\.ru\/sitemap\.xml$/mu);
+  const xml = await sitemap.text();
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/u);
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/u)?.[1];
+  assert.ok(canonical);
+  assert.deepEqual(Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/gu), ([, loc]) => loc), [canonical]);
+
+  const credits = await fetch(new URL("photo-credits", baseUrl));
+  assert.equal(credits.status, 200);
+  assert.match(await credits.text(), /<meta name="robots" content="noindex"/u);
 });

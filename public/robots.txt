@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://zakodit.ru/sitemap.xml
