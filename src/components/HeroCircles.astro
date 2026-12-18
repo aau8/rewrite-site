@@ -142,6 +142,7 @@
     let frameId: number | undefined;
     let nextFillAt = 0;
     let spawnedInRound = 0;
+    let hasClickedCircle = false;
     let focusNextCircle = false;
     let idleReactionTimer: number | undefined;
     let lastIdleCircle: Circle | undefined;
@@ -329,8 +330,10 @@
     }
 
     function decreasePercentage(circle: Circle, event: MouseEvent) {
-      const cap = circle.clickCaps[circle.clicks];
+      if (circle.completedAt !== undefined) return;
+      const cap = hasClickedCircle ? circle.clickCaps[circle.clicks] : 0;
       if (cap === undefined) return;
+      hasClickedCircle = true;
       circle.clicks++;
       circle.percentage = Math.min(cap, Math.ceil(circle.percentage / 2));
       reflectPercentage(circle);
