@@ -134,14 +134,24 @@
       rise: number;
       wave: number;
     };
+    type ConfettiPiece = {
+      element: HTMLElement;
+      startedAt: number;
+      duration: number;
+      fall: number;
+      sway: number;
+      spin: number;
+    };
     let circles: Circle[] = [];
     let reactions: FloatingReaction[] = [];
+    let confetti: ConfettiPiece[] = [];
     let visible = false;
     let activeTime = 0;
     let lastFrameTime: number | undefined;
     let frameId: number | undefined;
     let nextFillAt = 0;
     let spawnedInRound = 0;
+    let completedInRound = 0;
     let hasClickedCircle = false;
     let focusNextCircle = false;
     let idleReactionTimer: number | undefined;
@@ -343,6 +353,7 @@
         emitReactions(circle);
       }
       if (circle.percentage === 0) {
+        completedInRound++;
         circle.completedAt = activeTime;
         const moveFocus =
           event.detail === 0 && document.activeElement === circle.button;
@@ -493,6 +504,74 @@
       );
     }
 
+    function clearConfetti() {
+      for (const { element } of confetti) element.remove();
+      confetti = [];
+    }
+
+    function launchConfetti() {
+      clearConfetti();
+      const colors = [
+        "var(--accent)",
+        "#8b5cf6",
+        "#e01aff",
+        "#008b39",
+        "#38bdf8",
+        "#ec0000",
+      ];
+      const count = mobile.matches ? 24 : 40;
+      const height = layer.clientHeight;
+      const burst = document.createDocumentFragment();
+
+      for (let index = 0; index < count; index++) {
+        const element = document.createElement("span");
+        element.className =
+          "pointer-events-none absolute top-0 z-20 rounded-[1px] opacity-0";
+        element.setAttribute("aria-hidden", "true");
+        element.style.left = `${((index + Math.random()) / count) * 100}%`;
+        element.style.width = `${4 + Math.random() * 4}px`;
+        element.style.height = `${6 + Math.random() * 6}px`;
+        element.style.backgroundColor = colors[index % colors.length]!;
+        burst.append(element);
+
+        confetti.push({
+          element,
+          startedAt: activeTime + Math.random() * 180,
+          duration: 1000 + Math.random() * 500,
+          fall: height * (0.65 + Math.random() * 0.3),
+          sway: (12 + Math.random() * 20) * (Math.random() < 0.5 ? -1 : 1),
+          spin: (180 + Math.random() * 360) * (Math.random() < 0.5 ? -1 : 1),
+        });
+      }
+
+      layer.append(burst);
+      const endsAt = Math.max(
+        ...confetti.map(({ startedAt, duration }) => startedAt + duration),
+      );
+      return endsAt - activeTime;
+    }
+
+    function renderConfetti() {
+      confetti = confetti.filter(
+        ({ element, startedAt, duration, fall, sway, spin }) => {
+          const progress = (activeTime - startedAt) / duration;
+          if (progress < 0) return true;
+          if (progress >= 1) {
+            element.remove();
+            return false;
+          }
+
+          const x = Math.sin(progress * Math.PI * 2) * sway;
+          const y = -12 + fall * (0.45 * progress + 0.55 * progress ** 2);
+          element.style.transform = `translate(${x}px, ${y}px) rotate(${spin * progress}deg) rotateY(${720 * progress}deg)`;
+          element.style.opacity = String(
+            Math.min(progress * 10, 1, (1 - progress) * 4),
+          );
+          return true;
+        },
+      );
+    }
+
     function addIfRoom() {
       if (spawnedInRound >= targetCount) return false;
       const space = findSpace(circles, Math.random());
@@ -503,10 +582,11 @@
       return true;
     }
 
-    function resetRound() {
+    function resetRound(fillDelay = 0) {
       spawnedInRound = 0;
+      completedInRound = 0;
       lastIdleCircle = undefined;
-      nextFillAt = activeTime;
+      nextFillAt = activeTime + fillDelay;
     }
 
     function fillRound(staticMode: boolean) {
@@ -533,8 +613,15 @@
         return false;
       });
       if (circles.length === before) return;
-      if (circles.length === 0) resetRound();
-      else refreshDrift();
+      if (circles.length === 0) {
+        const celebrationDuration =
+          !staticMode && completedInRound === spawnedInRound
+            ? launchConfetti()
+            : 0;
+        resetRound(celebrationDuration * 0.8);
+      } else {
+        refreshDrift();
+      }
     }
 
     function canPlay() {
@@ -597,6 +684,7 @@
       if (!staticMode) {
         for (const circle of circles) renderCircle(circle, false, frameStep);
         renderReactions();
+        renderConfetti();
       }
 
       if (hasPlaybackWork(staticMode)) frameId = requestAnimationFrame(tick);
@@ -615,6 +703,7 @@
             circle.driftLimit.y > 0,
         ) ||
         reactions.length > 0 ||
+        confetti.length > 0 ||
         nextFillAt < Infinity
       );
     }
@@ -625,6 +714,7 @@
       if (staticMode) {
         for (const { element } of reactions) element.remove();
         reactions = [];
+        clearConfetti();
         for (const circle of circles) {
           circle.recoil?.cancel();
           circle.recoil = undefined;
@@ -673,7 +763,7 @@
           circle.element.remove();
         }
       }
-      if (circles.length === 0) resetRound();
+      if (circles.length === 0 && confetti.length === 0) resetRound();
       refreshDrift();
       for (const circle of circles) renderCircle(circle, reducedMotion.matches);
       syncPlayback();
