@@ -9,6 +9,7 @@ import {
 } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useInterval, useMedia } from "react-use";
+import { HeroSparkles } from "./HeroSparkles";
 
 const phrases = [
   "в курсовой",
@@ -110,13 +111,7 @@ function HeroAiBadge({
       data-hero-ai-badge
       className="absolute right-[-0.9em] bottom-[80%] z-10 inline-flex w-max translate-x-[30%] rotate-[15deg] items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[0.36em] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums [-webkit-text-size-adjust:100%] [text-size-adjust:100%]"
     >
-      <img
-        src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
-        alt=""
-        className="size-[1.2em] shrink-0"
-        width={20}
-        height={20}
-      />
+      <HeroSparkles />
       <motion.span className="shrink-0">{percentage}</motion.span>
     </span>
   );

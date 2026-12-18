@@ -1,5 +1,21 @@
+---
+import HeroAiAbsent from "../assets/hero-ai-absent.svg";
+import HeroAiPresent from "../assets/hero-ai-present.svg";
+import { heroPortraits } from "../data/hero-portraits";
+
+const avatarStyles = heroPortraits
+  .map(
+    ({ dataUrl }, index) =>
+      `[data-hero-circles] [data-hero-avatar="${index}"]{background-image:url("${dataUrl}")}`,
+  )
+  .join("\n");
+---
+
+<style is:inline set:html={avatarStyles}></style>
+
 <div
   data-hero-circles
+  data-hero-avatar-count={heroPortraits.length}
   class="pointer-events-none absolute inset-0 z-10 overflow-hidden select-none"
 >
   <template data-hero-circle-template>
@@ -12,16 +28,14 @@
           aria-hidden="true"
           class="pointer-events-none absolute right-[0%] bottom-[0%] grid size-[44%] place-items-center rounded-full border-[length:var(--hero-icon-rim)] border-white bg-white p-[var(--hero-icon-rim)]"
         >
-          <img
-            src={`${import.meta.env.BASE_URL}images/hero-ai-present.svg`}
-            alt=""
+          <HeroAiPresent
+            aria-hidden="true"
             width="22"
             height="20"
             class="col-start-1 row-start-1 size-full object-contain group-data-[complete]/circle:invisible"
           />
-          <img
-            src={`${import.meta.env.BASE_URL}images/hero-ai-absent.svg`}
-            alt=""
+          <HeroAiAbsent
+            aria-hidden="true"
             width="20"
             height="20"
             class="invisible col-start-1 row-start-1 size-full object-contain group-data-[complete]/circle:visible"
@@ -113,10 +127,10 @@
     const mobile = window.matchMedia("(width < 48rem)");
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const avatars = Array.from({ length: 16 }, (_, index) => {
-      const number = String(index + 1).padStart(2, "0");
-      return `${import.meta.env.BASE_URL}images/hero-avatars/avatar-${number}.jpg`;
-    });
+    const avatars = Array.from(
+      { length: Number(layer.dataset.heroAvatarCount) },
+      (_, index) => index,
+    );
 
     type SizedPlacement = {
       placement: CirclePlacement;
@@ -125,7 +139,7 @@
     type Circle = SizedPlacement & {
       element: HTMLElement;
       button: HTMLButtonElement;
-      avatar?: string;
+      avatar?: number;
       percentage: number;
       clickCaps: readonly number[];
       clicks: number;
@@ -191,12 +205,12 @@
 
     function addCircle({ placement, sizeVariant }: SizedPlacement) {
       const available = avatars.filter(
-        (url) => !circles.some((circle) => circle.avatar === url),
+        (index) => !circles.some((circle) => circle.avatar === index),
       );
       const avatar = available[Math.floor(Math.random() * available.length)];
       const element = template.cloneNode(true) as HTMLElement;
       const button = element.querySelector("button")!;
-      if (avatar) button.style.backgroundImage = `url("${avatar}")`;
+      if (avatar !== undefined) button.dataset.heroAvatar = String(avatar);
       const percentage = 10 + Math.floor(Math.random() * 91);
 
       const circle: Circle = {

@@ -188,3 +188,24 @@ test("«Что о нас говорят» показывает только вс
   assert.equal(photos.size, 8);
   assert.ok([...photos].every((src) => src.startsWith("/images/client-testimonials/")));
 });
+
+test("иконки первого экрана и все аватарки встроены в HTML", () => {
+  for (const badge of ["data-hero-intro-actor", "data-hero-ai-badge"]) {
+    assert.match(html, new RegExp(badge + "[^>]*>\\s*<svg\\b"));
+  }
+  if (site.contacts.telegram) {
+    for (const placement of ["hero", "header"]) {
+      assert.match(html, new RegExp('<svg\\b[^>]*data-telegram-mark="' + placement + '"'));
+    }
+  }
+  const avatars = html.match(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/gu) ?? [];
+  assert.equal(new Set(avatars).size, 16, "в HTML встроены 16 разных JPEG");
+  assert.ok(
+    avatars.every((url) =>
+      Buffer.from(url.split(",")[1], "base64")
+        .subarray(0, 3)
+        .equals(Buffer.from([0xff, 0xd8, 0xff])),
+    ),
+  );
+  assert.ok(!/<img\b[^>]*(?:hero-ai-(?:sparkles|present|absent)\.svg|hero-avatars\/)/u.test(html));
+});

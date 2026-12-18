@@ -1,6 +1,6 @@
 ---
 import PageContainer from "../components/PageContainer.astro";
-import portraits from "../data/hero-photo-credits.json";
+import { heroPortraits } from "../data/hero-portraits";
 import "../styles/site.css";
 
 const base = import.meta.env.BASE_URL;
@@ -26,16 +26,13 @@ const base = import.meta.env.BASE_URL;
           <a class="underline underline-offset-2" href="https://www.pexels.com/license/">Лицензия Pexels</a>.
         </p>
         <ul class="mt-8 grid list-none gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {portraits.map(({ file, title, source }, index) => (
+          {heroPortraits.map(({ dataUrl, title, source }, index) => (
             <li class="flex items-start gap-3">
-              <img
-                class="size-12 shrink-0 rounded-full"
-                src={`${base}images/hero-avatars/${file}`}
-                alt=""
-                width="48"
-                height="48"
-                loading="lazy"
-              />
+              <span
+                aria-hidden="true"
+                class="size-12 shrink-0 rounded-full bg-cover bg-center"
+                style={{ backgroundImage: 'url("' + dataUrl + '")' }}
+              ></span>
               <div>
                 <a class="font-semibold underline underline-offset-2" href={source}>Портрет {index + 1} на Pexels</a>
                 <p class="text-sm text-muted-foreground" lang="en">{title}</p>

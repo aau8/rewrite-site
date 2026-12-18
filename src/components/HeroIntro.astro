@@ -1,3 +1,7 @@
+---
+import { HeroSparkles } from "./HeroSparkles";
+---
+
 <div
   aria-hidden="true"
   data-hero-intro-layer
@@ -13,13 +17,7 @@
     data-hero-intro-actor
     class="relative inline-flex items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[clamp(2rem,7vw,3.5rem)] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums"
   >
-    <img
-      src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
-      alt=""
-      class="size-[1.2em] shrink-0"
-      width="20"
-      height="20"
-    />
+    <HeroSparkles />
     <span class="inline-grid shrink-0 text-right">
       <span class="invisible col-start-1 row-start-1">100,00%</span>
       <span data-hero-intro-counter class="col-start-1 row-start-1">0,00%</span>
