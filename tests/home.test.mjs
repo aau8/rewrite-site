@@ -184,9 +184,13 @@ test("«Что о нас говорят» показывает только вс
   const wallpaper = section.indexOf("testimonial-wallpaper.svg");
   const feed = section.indexOf("data-testimonial-feed");
   assert.ok(titleEnd >= 0 && titleEnd < wallpaper && wallpaper < feed);
-  const photos = new Set([...section.matchAll(/<img\b[^>]*src="([^"]+\.svg)"/gu)].map(([, src]) => src));
-  assert.equal(photos.size, 8);
-  assert.ok([...photos].every((src) => src.startsWith("/images/client-testimonials/")));
+  const photos = section.match(/<img\b[^>]*\/images\/client-testimonials\/[^>]+>/gu) ?? [];
+  assert.equal(photos.length, 8);
+  assert.equal(new Set(photos.map((tag) => tag.match(/\bsrc="([^"]+)"/u)?.[1])).size, 8);
+  for (const tag of photos) {
+    assert.ok(/\bsrc="\/images\/client-testimonials\/[1-8]\.png"/u.test(tag));
+    assert.ok(/\bloading="eager"/u.test(tag));
+  }
 });
 
 test("иконки первого экрана и все аватарки встроены в HTML", () => {

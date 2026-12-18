@@ -5,7 +5,7 @@ import testimonials from "../data/client-testimonials.json";
 
 const reviews = testimonials.map((review, index) => ({
   ...review,
-  image: `${import.meta.env.BASE_URL}images/client-testimonials/${index + 1}.svg`,
+  image: `${import.meta.env.BASE_URL}images/client-testimonials/${index + 1}.png`,
 }));
 ---
 
@@ -39,6 +39,8 @@ const reviews = testimonials.map((review, index) => ({
               alt={message}
               width={width}
               height={height}
+              loading="eager"
+              fetchpriority="low"
               decoding="async"
               draggable="false"
             />
@@ -151,7 +153,8 @@ const reviews = testimonials.map((review, index) => ({
     const feedback = status;
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const originals = [...source.children] as HTMLElement[];
+    const originals = [...source.querySelectorAll<HTMLImageElement>("img")];
+    const readyImages = new Map<number, HTMLImageElement>();
     let inView = false;
     let reading = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -178,13 +181,9 @@ const reviews = testimonials.map((review, index) => ({
     const travelSpeed = 0.0448; // pixels per millisecond
     const spawnInterval = 1114; // milliseconds between spawn attempts
     const maxBubbleRatio = Math.max(
-      ...originals.map((item) => {
-        const image = item.querySelector("img")!;
-        return (
-          Number(image.getAttribute("height")) /
-          Number(image.getAttribute("width"))
-        );
-      }),
+      ...originals.map(
+        (image) => Number(image.getAttribute("height")) / Number(image.getAttribute("width")),
+      ),
     );
 
     const isFlying = () =>
@@ -201,20 +200,21 @@ const reviews = testimonials.map((review, index) => ({
       const flying = isFlying();
       section.dataset.testimonialPaused = String(!flying);
       clearTimeout(timer);
+      timer = undefined;
       for (const { motion, fade } of active.values()) {
         for (const animation of [motion, fade]) {
           if (!flying && animation.playState === "running") animation.pause();
           if (flying && animation.playState === "paused") animation.play();
         }
       }
-      if (flying) timer = setTimeout(advance, active.size ? spawnInterval : 60);
+      if (flying && (readyImages.size > 0 || pending.length > 0)) {
+        timer = setTimeout(advance, active.size || pending.length ? spawnInterval : 60);
+      }
     }
 
     function nextMessage() {
       if (!bag.some((index) => !active.has(index))) {
-        bag = originals
-          .map((_, index) => index)
-          .filter((index) => !active.has(index));
+        bag = [...readyImages.keys()].filter((index) => !active.has(index));
         for (let i = bag.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [bag[i], bag[j]] = [bag[j], bag[i]];
@@ -256,9 +256,7 @@ const reviews = testimonials.map((review, index) => ({
       );
       const bubble = custom
         ? createOutgoing(custom.text, custom.sentAt)
-        : (originals[index]
-            .querySelector("img")!
-            .cloneNode(true) as HTMLImageElement);
+        : readyImages.get(index)!;
       const node = document.createElement("div");
       node.dataset.testimonialMessage = String(index);
       node.style.width = `${maxWidth * (0.91 + Math.random() * 0.09)}px`;
@@ -406,6 +404,7 @@ const reviews = testimonials.map((review, index) => ({
       status.textContent = reduced.matches
         ? "Сообщение добавлено на этой странице."
         : "Сообщение в очереди.";
+      if (timer === undefined) sync();
     });
     input.dispatchEvent(new Event("input"));
     form.hidden = false;
@@ -453,6 +452,19 @@ const reviews = testimonials.map((review, index) => ({
     });
     document.addEventListener("visibilitychange", sync);
     section.dataset.testimonialReady = "";
+    // The SSR images load on page open. Reuse an already decoded image for each flight.
+    originals.forEach((image, index) => {
+      const flightImage = image.cloneNode(true) as HTMLImageElement;
+      void flightImage
+        .decode()
+        .then(() => {
+          readyImages.set(index, flightImage);
+          if (timer === undefined) sync();
+        })
+        .catch(() => {
+          // Skip failed downloads instead of animating a broken image.
+        });
+    });
     sync();
   }
 </script>
