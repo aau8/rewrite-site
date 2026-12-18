@@ -2,6 +2,7 @@
 import { Send } from "lucide-react";
 import CaseList from "../components/CaseList.astro";
 import Faq from "../components/Faq.astro";
+import HeroIntro from "../components/HeroIntro.astro";
 import HeroCircles from "../components/HeroCircles.astro";
 import { HeroTitle } from "../components/HeroTitle";
 import PageContainer from "../components/PageContainer.astro";
@@ -27,11 +28,20 @@ import "../styles/site.css";
     />
     <link rel="canonical" href={Astro.site} />
     <title>{site.brand} — кодировка документов</title>
+    <script is:inline>
+      if ((!location.hash || location.hash === "#top") &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const root = document.documentElement;
+        root.setAttribute("data-hero-intro", "");
+        setTimeout(() => root.removeAttribute("data-hero-intro"), 4500);
+      }
+    </script>
   </head>
   <body
     id="top"
     class="min-w-[280px] bg-background font-sans text-foreground scheme-light selection:bg-accent selection:text-accent-foreground"
   >
+    <HeroIntro />
     <SiteHeader />
     <main>
       <section

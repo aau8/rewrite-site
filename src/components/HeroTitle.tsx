@@ -18,9 +18,10 @@ const phrases = [
   "в статье",
   "в диссертации",
 ];
-const initialBadgePercentage = 92.25;
+const initialBadgePercentage = 100;
 const badgePercentages = [
   initialBadgePercentage,
+  92.25,
   36.73,
   58.4,
   74.62,
@@ -101,10 +102,12 @@ function HeroAiBadge({
     return () => playback.stop();
   }, [value, target, reducedMotion]);
 
+
   return (
     <span
       aria-hidden="true"
       data-hero-content
+      data-hero-ai-badge
       className="absolute right-[-0.9em] bottom-[80%] z-10 inline-flex w-max translate-x-[30%] rotate-[15deg] items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[0.36em] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums [-webkit-text-size-adjust:100%] [text-size-adjust:100%]"
     >
       <img
@@ -126,6 +129,23 @@ export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
     percentage: initialBadgePercentage,
   });
 
+  const [introDone, setIntroDone] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!root.hasAttribute("data-hero-intro")) {
+      setIntroDone(true);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!root.hasAttribute("data-hero-intro")) {
+        observer.disconnect();
+        setIntroDone(true);
+      }
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-hero-intro"] });
+    return () => observer.disconnect();
+  }, []);
+
   useInterval(
     () => {
       const sample = Math.random();
@@ -139,7 +159,7 @@ export function HeroTitle({ effect = "stagger" }: HeroTitleProps) {
         };
       });
     },
-    reducedMotion ? null : 3_000,
+    reducedMotion || !introDone ? null : 3_000,
   );
 
   const active = reducedMotion ? 0 : heading.index;

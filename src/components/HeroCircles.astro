@@ -66,7 +66,19 @@
     ?.content.querySelector("span");
 
   if (layer && section && template && reactionTemplate) {
-    decorateHero(layer, section, template, reactionTemplate);
+    const start = () => decorateHero(layer, section, template, reactionTemplate);
+    const root = document.documentElement;
+    if (root.hasAttribute("data-hero-intro")) {
+      const observer = new MutationObserver(() => {
+        if (root.hasAttribute("data-hero-intro")) return;
+        observer.disconnect();
+        // Let the landed badge paint before doing the initial circle layout.
+        requestAnimationFrame(() => requestAnimationFrame(start));
+      });
+      observer.observe(root, { attributes: true, attributeFilter: ["data-hero-intro"] });
+    } else {
+      start();
+    }
   }
 
   function moodForPercentage(value: number): ReactionMood {

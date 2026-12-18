@@ -167,3 +167,11 @@ test("отзывы доступны из меню и открывают исхо
   assert.ok(slides.length >= 2);
   assert.ok(slides.every((slide) => slide[1].startsWith("/images/reviews/")));
 });
+
+test("у вступительной анимации есть отдельный лейбл и точка посадки в заголовке", () => {
+  assert.match(html, /data-hero-intro-layer/);
+  assert.match(html, /data-hero-intro-curtain="left"/);
+  assert.match(html, /data-hero-intro-curtain="right"/);
+  assert.match(html, /data-hero-intro-counter[^>]*>0,00%/);
+  assert.match(html, /<h1\b[\s\S]*?data-hero-ai-badge[\s\S]*?<\/h1>/);
+});

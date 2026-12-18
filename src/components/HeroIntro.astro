@@ -1,0 +1,200 @@
+<div
+  aria-hidden="true"
+  data-hero-intro-layer
+  class="pointer-events-none fixed inset-0 z-[60] hidden place-items-center"
+>
+  <div data-hero-intro-curtain="left" class="absolute inset-y-0 left-0 right-[calc(50%_-_1px)] bg-background"></div>
+  <div data-hero-intro-curtain="right" class="absolute inset-y-0 left-1/2 right-0 bg-background"></div>
+  <span
+    data-hero-intro-actor
+    class="relative inline-flex items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[clamp(2rem,7vw,3.5rem)] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums"
+  >
+    <img
+      src={`${import.meta.env.BASE_URL}images/hero-ai-sparkles.svg`}
+      alt=""
+      class="size-[1.2em] shrink-0"
+      width="20"
+      height="20"
+    />
+    <span class="inline-grid shrink-0 text-right">
+      <span class="invisible col-start-1 row-start-1">100,00%</span>
+      <span data-hero-intro-counter class="col-start-1 row-start-1">0,00%</span>
+    </span>
+  </span>
+</div>
+
+<style>
+  :global(html[data-hero-intro]) [data-hero-intro-layer] {
+    display: grid;
+  }
+  :global(html[data-hero-intro] [data-hero-ai-badge]) {
+    visibility: hidden;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const layer = document.querySelector<HTMLElement>("[data-hero-intro-layer]");
+  const actor = layer?.querySelector<HTMLElement>("[data-hero-intro-actor]");
+  const left = layer?.querySelector<HTMLElement>('[data-hero-intro-curtain="left"]');
+  const right = layer?.querySelector<HTMLElement>('[data-hero-intro-curtain="right"]');
+  const counter = layer?.querySelector<HTMLElement>("[data-hero-intro-counter]");
+
+  if (root.hasAttribute("data-hero-intro") && layer && actor && left && right && counter && scrollY <= 1) {
+    void play(layer, actor, left, right, counter);
+  } else {
+    root.removeAttribute("data-hero-intro");
+  }
+
+  async function play(
+    layer: HTMLElement,
+    actor: HTMLElement,
+    left: HTMLElement,
+    right: HTMLElement,
+    counter: HTMLElement,
+  ) {
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const running: Animation[] = [];
+    let frame = 0;
+    const finish = (landed = false) => {
+      if (signal.aborted) return;
+      listeners.abort();
+      cancelAnimationFrame(frame);
+      if (landed && root.hasAttribute("data-hero-intro")) {
+        root.setAttribute("data-hero-intro-landed", "");
+        window.dispatchEvent(new Event("hero-intro-landed"));
+      }
+      root.removeAttribute("data-hero-intro");
+      running.forEach((effect) => effect.cancel());
+    };
+    const skip = () => finish();
+    window.addEventListener("pointerdown", skip, { once: true, signal });
+    window.addEventListener("keydown", skip, { once: true, signal });
+    window.addEventListener("pagehide", skip, { once: true, signal });
+    window.addEventListener("scroll", () => { if (scrollY > 1) skip(); }, { passive: true, signal });
+    window.addEventListener("resize", skip, { signal });
+    reducedMotion.addEventListener("change", skip, { signal });
+
+    const animation = (node: HTMLElement, keyframes: Keyframe[], duration: number, easing: string) => {
+      const effect = node.animate(keyframes, { duration, easing, fill: "forwards" });
+      running.push(effect);
+      return effect.finished;
+    };
+
+    try {
+      const countDuration = 1720;
+      const shakeStart = 50;
+      const growStart = 76;
+      const peakScale = 1.16;
+      const peak = `scale(${peakScale})`;
+      const from = actor.getBoundingClientRect();
+      layer.dataset.stage = "count";
+      await new Promise<void>((resolve) => {
+        signal.addEventListener("abort", () => resolve(), { once: true });
+        let start: number | undefined;
+        function tick(time: number) {
+          start ??= time;
+          if (!root.hasAttribute("data-hero-intro")) {
+            resolve();
+            return;
+          }
+          const elapsed = time - start;
+          const progress = Math.min(1, elapsed / countDuration);
+          const value = progress === 1 ? 100 : Math.min(99.99, 100 * (1 - (1 - progress) ** 2));
+          counter.textContent = `${value.toFixed(2).replace(".", ",")}%`;
+          const shake = Math.max(0, (value - shakeStart) / (100 - shakeStart)) ** 1.6;
+          const growth = Math.max(0, (value - growStart) / (100 - growStart)) ** 1.6;
+          if (progress === 1) {
+            actor.style.transform = peak;
+            resolve();
+          } else {
+            const x = Math.sin(elapsed * 0.095) * 5 * shake;
+            const y = Math.sin(elapsed * 0.13) * 3 * shake;
+            const angle = Math.sin(elapsed * 0.08) * 2 * shake;
+            actor.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${1 + (peakScale - 1) * growth})`;
+            frame = requestAnimationFrame(tick);
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      });
+      if (signal.aborted || !root.hasAttribute("data-hero-intro")) return;
+      layer.dataset.stage = "hold";
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 250);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          resolve();
+        }, { once: true });
+      });
+      if (signal.aborted || !root.hasAttribute("data-hero-intro")) return;
+      // Hydration may replace the server-rendered heading during the counter animation.
+      const destination = document.querySelector<HTMLElement>("[data-hero-ai-badge]");
+      if (!destination) return;
+      const to = destination.getBoundingClientRect();
+      if (!to.width || to.bottom <= 0 || to.top >= innerHeight) return;
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const scale = destination.offsetHeight / from.height;
+      const side = dx < 0 ? -1 : 1;
+      const startX = side * 5;
+      const startY = -26;
+      const roll = 25 * side;
+      const pitch = 16;
+      const yaw = 23 * side;
+      function pose(x: number, y: number, z: number, roll: number, pitch: number, yaw: number, size: number) {
+        return `perspective(520px) translate3d(${x}px,${y}px,${z}px) rotateY(${yaw}deg) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${size})`;
+      }
+
+      const windup = pose(startX, startY, 0, roll, pitch, yaw, 1.3);
+      layer.dataset.stage = "windup";
+      await animation(actor, [
+        { transform: pose(0, 0, 0, 0, 0, 0, peakScale) },
+        { offset: 0.62, transform: pose(startX, startY * 0.86, 0, roll * 0.7, 0, 0, 1.27) },
+        { transform: windup },
+      ], 165, "cubic-bezier(.15,.7,.25,1)");
+      if (signal.aborted || !root.hasAttribute("data-hero-intro")) return;
+
+      // Finish the approach above the word, then dive on its vertical axis.
+      const diveStart = 0.62;
+      const apex = Math.min(startY - 12, dy - 46);
+      const path = [0, 0.14, 0.28, 0.44, diveStart, 0.73, 0.84, 0.92, 0.97, 1].map((t) => {
+        if (t === 0) return { offset: t, transform: windup };
+        if (t === 1) return { offset: t, transform: pose(dx, dy, 0, 15, 0, 0, scale) };
+
+        const approach = Math.min(1, t / diveStart);
+        const sweep = approach ** 2 * (3 - 2 * approach);
+        const dive = Math.max(0, (t - diveStart) / (1 - diveStart));
+        const x = t >= diveStart ? dx : startX + (dx - startX) * sweep;
+        const y = t < diveStart
+          ? startY + (apex - startY) * sweep
+          : apex + (dy - apex) * dive ** 1.65;
+        const align = Math.max(0, (t - 0.92) / 0.08);
+        return {
+          offset: t,
+          transform: pose(
+            x, y, 0,
+            roll + (15 - roll) * align,
+            pitch * (1 - align),
+            yaw * (1 - align),
+            1.3 + (scale - 1.3) * t,
+          ),
+        };
+      });
+      layer.dataset.stage = "reveal";
+      await Promise.all([
+        animation(left, [{ transform: "none" }, { transform: "translateX(-100%)" }], 500, "cubic-bezier(.55,0,.2,1)"),
+        animation(right, [{ transform: "none" }, { transform: "translateX(100%)" }], 500, "cubic-bezier(.55,0,.2,1)"),
+        animation(actor, path, 560, "cubic-bezier(.4,.02,.36,1)"),
+      ]);
+      finish(true);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        console.warn("Hero intro skipped", error);
+      }
+    } finally {
+      finish();
+    }
+  }
+</script>
