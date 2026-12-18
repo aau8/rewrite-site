@@ -1,4 +1,5 @@
 ---
+import PageContainer from "./PageContainer.astro";
 import TelegramMark from "./TelegramMark.astro";
 import testimonials from "../data/client-testimonials.json";
 
@@ -11,92 +12,96 @@ const reviews = testimonials.map((review, index) => ({
 <section
   id="client-testimonials"
   aria-labelledby="client-testimonials-heading"
-  class="scroll-mt-24 bg-white py-12 md:py-18"
+  class="scroll-mt-24 bg-white pb-12 md:py-18"
   data-client-testimonials
 >
   <h2 id="client-testimonials-heading" class="sr-only">Что о нас говорят</h2>
 
   <div
-    class="testimonial-wallpaper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    class="testimonial-wallpaper"
     style={{
       "--testimonial-wallpaper": `url("${import.meta.env.BASE_URL}images/testimonial-wallpaper.svg")`,
     }}
-    data-testimonial-area
-    role="region"
-    aria-label="Сообщения клиентов"
-    tabindex="0"
   >
-    <ul data-testimonial-source class="testimonial-source">
-      {reviews.map(({ image, message, width, height }) => (
-        <li class="testimonial-message">
-          <img
-            class="testimonial-bubble"
-            src={image}
-            alt={message}
-            width={width}
-            height={height}
-            decoding="async"
-            draggable="false"
+    <PageContainer
+      class="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      data-testimonial-area
+      role="region"
+      aria-label="Сообщения клиентов"
+      tabindex="0"
+    >
+      <ul data-testimonial-source class="testimonial-source">
+        {reviews.map(({ image, message, width, height }) => (
+          <li class="testimonial-message">
+            <img
+              class="testimonial-bubble"
+              src={image}
+              alt={message}
+              width={width}
+              height={height}
+              decoding="async"
+              draggable="false"
+            />
+          </li>
+        ))}
+      </ul>
+      <div
+        data-testimonial-feed
+        class="testimonial-flight"
+        aria-hidden="true"
+      ></div>
+      <div class="testimonial-composer-wrap">
+        <div class="testimonial-local" data-testimonial-local></div>
+        <form class="testimonial-composer" data-testimonial-composer hidden>
+          <label class="sr-only" for="client-testimonial-message">
+            Сообщение
+          </label>
+          <input
+            id="client-testimonial-message"
+            class="testimonial-input"
+            type="text"
+            placeholder="Сообщение…"
+            autocomplete="off"
+            maxlength="160"
+            required
           />
-        </li>
-      ))}
-    </ul>
-    <div
-      data-testimonial-feed
-      class="testimonial-flight"
-      aria-hidden="true"
-    ></div>
-    <div class="testimonial-composer-wrap">
-      <div class="testimonial-local" data-testimonial-local></div>
-      <form class="testimonial-composer" data-testimonial-composer hidden>
-        <label class="sr-only" for="client-testimonial-message">
-          Сообщение
-        </label>
-        <input
-          id="client-testimonial-message"
-          class="testimonial-input"
-          type="text"
-          placeholder="Сообщение…"
-          autocomplete="off"
-          maxlength="160"
-          required
-        />
-        <button
-          class="testimonial-send"
-          type="submit"
-          aria-label="Отправить"
-          disabled
-        >
-          <TelegramMark
-            placement="testimonial-send-disabled"
-            class="testimonial-send-idle size-full"
-          />
-          <TelegramMark
-            placement="testimonial-send"
-            class="testimonial-send-live size-full"
-          />
-          <span
-            class="testimonial-send-loader"
-            data-testimonial-loader
-            aria-hidden="true"
-            hidden
+          <button
+            class="testimonial-send"
+            type="submit"
+            aria-label="Отправить"
+            disabled
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.25"
+            <TelegramMark
+              placement="testimonial-send-disabled"
+              class="testimonial-send-idle size-full"
+            />
+            <TelegramMark
+              placement="testimonial-send"
+              class="testimonial-send-live size-full"
+            />
+            <span
+              class="testimonial-send-loader"
+              data-testimonial-loader
+              aria-hidden="true"
+              hidden
             >
-              <circle cx="12" cy="12" r="8" opacity="0.28" />
-              <path d="M12 4a8 8 0 0 1 8 8" stroke-linecap="round" />
-            </svg>
-          </span>
-        </button>
-      </form>
-      <p class="sr-only" role="status" data-testimonial-status></p>
-    </div>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.25"
+              >
+                <circle cx="12" cy="12" r="8" opacity="0.28" />
+                <path d="M12 4a8 8 0 0 1 8 8" stroke-linecap="round" />
+              </svg>
+            </span>
+          </button>
+        </form>
+        <p class="sr-only" role="status" data-testimonial-status></p>
+      </div>
+    </PageContainer>
   </div>
 </section>
 
@@ -454,6 +459,17 @@ const reviews = testimonials.map((review, index) => ({
 
 <style>
   .testimonial-wallpaper {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .testimonial-wallpaper::before {
+    content: "";
+    position: absolute;
+    inset: 20% 0 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 26.25%);
     background-color: #e3ecd8;
     background-image:
       var(--testimonial-wallpaper),
