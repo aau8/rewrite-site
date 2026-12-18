@@ -1,0 +1,678 @@
+---
+import TelegramMark from "./TelegramMark.astro";
+import testimonials from "../data/client-testimonials.json";
+
+const reviews = testimonials.map((review, index) => ({
+  ...review,
+  image: `${import.meta.env.BASE_URL}images/client-testimonials/${index + 1}.svg`,
+}));
+---
+
+<section
+  id="client-testimonials"
+  aria-labelledby="client-testimonials-heading"
+  class="scroll-mt-24 bg-white py-12 md:py-18"
+  data-client-testimonials
+>
+  <h2 id="client-testimonials-heading" class="sr-only">Что о нас говорят</h2>
+
+  <div
+    class="testimonial-wallpaper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    style={{
+      "--testimonial-wallpaper": `url("${import.meta.env.BASE_URL}images/testimonial-wallpaper.svg")`,
+    }}
+    data-testimonial-area
+    role="region"
+    aria-label="Сообщения клиентов"
+    tabindex="0"
+  >
+    <ul data-testimonial-source class="testimonial-source">
+      {reviews.map(({ image, message, width, height }) => (
+        <li class="testimonial-message">
+          <img
+            class="testimonial-bubble"
+            src={image}
+            alt={message}
+            width={width}
+            height={height}
+            decoding="async"
+            draggable="false"
+          />
+        </li>
+      ))}
+    </ul>
+    <div
+      data-testimonial-feed
+      class="testimonial-flight"
+      aria-hidden="true"
+    ></div>
+    <div class="testimonial-composer-wrap">
+      <div class="testimonial-local" data-testimonial-local></div>
+      <form class="testimonial-composer" data-testimonial-composer hidden>
+        <label class="sr-only" for="client-testimonial-message">
+          Сообщение
+        </label>
+        <input
+          id="client-testimonial-message"
+          class="testimonial-input"
+          type="text"
+          placeholder="Сообщение…"
+          autocomplete="off"
+          maxlength="160"
+          required
+        />
+        <button
+          class="testimonial-send"
+          type="submit"
+          aria-label="Отправить"
+          disabled
+        >
+          <TelegramMark
+            placement="testimonial-send-disabled"
+            class="testimonial-send-idle size-full"
+          />
+          <TelegramMark
+            placement="testimonial-send"
+            class="testimonial-send-live size-full"
+          />
+          <span
+            class="testimonial-send-loader"
+            data-testimonial-loader
+            aria-hidden="true"
+            hidden
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.25"
+            >
+              <circle cx="12" cy="12" r="8" opacity="0.28" />
+              <path d="M12 4a8 8 0 0 1 8 8" stroke-linecap="round" />
+            </svg>
+          </span>
+        </button>
+      </form>
+      <p class="sr-only" role="status" data-testimonial-status></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>(
+    "[data-client-testimonials]",
+  );
+  if (section) initTestimonials(section);
+
+  function initTestimonials(section: HTMLElement) {
+    const area = section.querySelector<HTMLElement>("[data-testimonial-area]");
+    const source = section.querySelector<HTMLUListElement>(
+      "[data-testimonial-source]",
+    );
+    const feed = section.querySelector<HTMLElement>("[data-testimonial-feed]");
+    const form = section.querySelector<HTMLFormElement>(
+      "[data-testimonial-composer]",
+    );
+    const input = form?.querySelector<HTMLInputElement>("input");
+    const send = form?.querySelector<HTMLButtonElement>("button");
+    const loader = send?.querySelector<HTMLElement>(
+      "[data-testimonial-loader]",
+    );
+    const local = section.querySelector<HTMLElement>(
+      "[data-testimonial-local]",
+    );
+    const status = section.querySelector<HTMLElement>(
+      "[data-testimonial-status]",
+    );
+    if (
+      !area ||
+      !source ||
+      !feed ||
+      !form ||
+      !input ||
+      !send ||
+      !loader ||
+      !local ||
+      !status ||
+      typeof feed.animate !== "function"
+    )
+      return;
+    const flight = feed;
+    const messageInput = input;
+    const sendButton = send;
+    const progress = loader;
+    const feedback = status;
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const originals = [...source.children] as HTMLElement[];
+    let inView = false;
+    let reading = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const active = new Map<
+      number,
+      { node: HTMLElement; motion: Animation; fade: Animation }
+    >();
+    const pending: Array<{
+      index: number;
+      text: string;
+      sentAt: Date;
+      readyAt: number;
+    }> = [];
+    const clock = new Intl.DateTimeFormat("ru-RU", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    let nextLocalIndex = originals.length;
+    let bag: number[] = [];
+    const edge = 16;
+    const gap = 18;
+    const cardLimit = 390;
+    const travelSpeed = 0.0448; // pixels per millisecond
+    const spawnInterval = 1114; // milliseconds between spawn attempts
+    const maxBubbleRatio = Math.max(
+      ...originals.map((item) => {
+        const image = item.querySelector("img")!;
+        return (
+          Number(image.getAttribute("height")) /
+          Number(image.getAttribute("width"))
+        );
+      }),
+    );
+
+    const isFlying = () =>
+      inView && !document.hidden && !reading && !reduced.matches;
+
+    function updateSendButton() {
+      const waiting = pending.length > 0;
+      progress.hidden = !waiting;
+      sendButton.setAttribute("aria-busy", String(waiting));
+      sendButton.disabled = waiting || !messageInput.value.trim();
+    }
+
+    function sync() {
+      const flying = isFlying();
+      section.dataset.testimonialPaused = String(!flying);
+      clearTimeout(timer);
+      for (const { motion, fade } of active.values()) {
+        for (const animation of [motion, fade]) {
+          if (!flying && animation.playState === "running") animation.pause();
+          if (flying && animation.playState === "paused") animation.play();
+        }
+      }
+      if (flying) timer = setTimeout(advance, active.size ? spawnInterval : 60);
+    }
+
+    function nextMessage() {
+      if (!bag.some((index) => !active.has(index))) {
+        bag = originals
+          .map((_, index) => index)
+          .filter((index) => !active.has(index));
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+      }
+      const position = bag.findLastIndex((index) => !active.has(index));
+      return position < 0 ? undefined : bag[position];
+    }
+
+    function createOutgoing(text: string, sentAt: Date) {
+      const message = document.createElement("p");
+      message.className = "testimonial-outgoing";
+      const content = document.createElement("span");
+      content.textContent = text;
+      const timestamp = document.createElement("time");
+      timestamp.dateTime = sentAt.toISOString();
+      timestamp.textContent = clock.format(sentAt);
+      message.append(content, timestamp);
+      return message;
+    }
+
+    function advance() {
+      const head = pending[0];
+      // Typed messages join a scheduled turn rather than interrupting the flow.
+      const custom =
+        head && !active.has(head.index) && head.readyAt <= performance.now()
+          ? head
+          : undefined;
+      const index = custom?.index ?? nextMessage();
+      const bounds = flight.getBoundingClientRect();
+      if (index === undefined || !bounds.width || !bounds.height) {
+        sync();
+        return;
+      }
+
+      const maxWidth = Math.min(
+        cardLimit,
+        bounds.width * (bounds.width < 540 ? 0.81 : 0.48),
+      );
+      const bubble = custom
+        ? createOutgoing(custom.text, custom.sentAt)
+        : (originals[index]
+            .querySelector("img")!
+            .cloneNode(true) as HTMLImageElement);
+      const node = document.createElement("div");
+      node.dataset.testimonialMessage = String(index);
+      node.style.width = `${maxWidth * (0.91 + Math.random() * 0.09)}px`;
+      node.append(bubble);
+
+      // Measure a typed message before reserving its entry point; it can wrap to several lines.
+      let height = maxWidth * maxBubbleRatio;
+      if (custom) {
+        node.dataset.testimonialOwn = "";
+        node.style.visibility = "hidden";
+        flight.append(node);
+        height = Math.max(height, node.offsetHeight);
+        node.remove();
+      }
+      const width = parseFloat(node.style.width);
+      const start = bounds.height - Math.ceil(height) - 16;
+      // Everyone moves at the same speed. Only bubbles still near the entrance reserve an x interval.
+      const rightEdge = custom ? edge + 6 : edge;
+      let available = [{ min: edge, max: bounds.width - width - rightEdge }];
+      for (const { node } of active.values()) {
+        const other = node.getBoundingClientRect();
+        if (other.bottom < bounds.top + start - gap) continue;
+        const blockedMin = other.left - bounds.left - width - gap;
+        const blockedMax = other.right - bounds.left + gap;
+        available = available
+          .flatMap(({ min, max }) => [
+            { min, max: Math.min(max, blockedMin) },
+            { min: Math.max(min, blockedMax), max },
+          ])
+          .filter(({ min, max }) => max >= min);
+      }
+      if (!available.length) {
+        sync();
+        return;
+      }
+
+      const span = available.reduce((sum, { min, max }) => sum + max - min, 0);
+      let pick = Math.random() * span;
+      let x = available[0].min;
+      for (const { min, max } of available) {
+        if (pick <= max - min) {
+          x = min + pick;
+          break;
+        }
+        pick -= max - min;
+      }
+      if (!custom) bag.splice(bag.indexOf(index), 1);
+
+      node.style.left = `${x}px`;
+      node.style.visibility = "";
+      flight.append(node);
+      const end = -Math.ceil(Math.max(cardLimit * 0.27, height)) - 16;
+      const distance = start - end;
+      const duration = distance / travelSpeed;
+      const motion = node.animate(
+        [
+          { transform: `translate3d(0,${start}px,0)` },
+          { transform: `translate3d(0,${end}px,0)` },
+        ],
+        { duration, fill: "both" },
+      );
+      // Keep the bubble's pop independent of its steady upward movement.
+      const appearanceDuration = 440;
+      const pop = appearanceDuration / duration;
+      const exit = (start - 24) / distance;
+      const tucked = { opacity: 0, transform: "translateY(8px) scale(.84)" };
+      const overshoot = {
+        opacity: 1,
+        transform: "translateY(-1px) scale(1.035)",
+      };
+      const open = { opacity: 1, transform: "translateY(0px) scale(1)" };
+      const settle = "cubic-bezier(.35,0,.65,1)";
+      const fade = bubble.animate(
+        [
+          { ...tucked, offset: 0, easing: "cubic-bezier(.16,.76,.28,1)" },
+          { ...overshoot, offset: pop * 0.72, easing: settle },
+          { ...open, offset: pop },
+          { ...open, offset: exit, easing: settle },
+          {
+            ...overshoot,
+            offset: exit + pop * 0.28,
+            easing: "cubic-bezier(.72,0,.84,.24)",
+          },
+          { ...tucked, offset: exit + pop },
+          { ...tucked, offset: 1 },
+        ],
+        { duration, fill: "both" },
+      );
+      active.set(index, { node: bubble, motion, fade });
+
+      const markVisible = () => {
+        if (!custom || pending[0]?.index !== index) return;
+        pending.shift();
+        updateSendButton();
+        feedback.textContent = "Сообщение появилось.";
+      };
+      if (custom) {
+        const checkAppearance = () => {
+          if (pending[0]?.index !== index || active.get(index)?.fade !== fade)
+            return;
+          if (isFlying() && Number(fade.currentTime) >= appearanceDuration) {
+            markVisible();
+          } else {
+            requestAnimationFrame(checkAppearance);
+          }
+        };
+        requestAnimationFrame(checkAppearance);
+      }
+      void motion.finished
+        .then(() => {
+          markVisible();
+          active.delete(index);
+          node.remove();
+        })
+        .catch(() => {});
+      sync();
+    }
+
+    input.addEventListener("input", updateSendButton);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim().slice(0, 160);
+      if (!text) return;
+      if (pending.length) return;
+
+      // No request or storage: these messages stay in this document until it is reloaded.
+      const sentAt = new Date();
+      local.append(createOutgoing(text, sentAt));
+      while (local.childElementCount > 5) local.firstElementChild?.remove();
+      if (!reduced.matches) {
+        pending.push({
+          index: nextLocalIndex++,
+          text,
+          sentAt,
+          readyAt: performance.now() + spawnInterval,
+        });
+      }
+      input.value = "";
+      updateSendButton();
+      if (matchMedia("(pointer: coarse)").matches) {
+        input.blur();
+      } else {
+        input.focus({ preventScroll: true });
+      }
+      status.textContent = reduced.matches
+        ? "Сообщение добавлено на этой странице."
+        : "Сообщение в очереди.";
+    });
+    input.dispatchEvent(new Event("input"));
+    form.hidden = false;
+
+    area.addEventListener("focus", () => {
+      reading = area.matches(":focus-visible");
+      sync();
+    });
+    area.addEventListener("blur", () => {
+      reading = false;
+      sync();
+    });
+
+    if (typeof IntersectionObserver !== "undefined") {
+      const observer = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        sync();
+      });
+      observer.observe(area);
+    } else {
+      inView = true;
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      let lastWidth = 0;
+      const resize = new ResizeObserver(([entry]) => {
+        const width = entry.contentRect.width;
+        if (!width || width === lastWidth) return;
+        const resized = lastWidth !== 0;
+        lastWidth = width;
+        if (!resized) return;
+        for (const { node, motion, fade } of active.values()) {
+          motion.cancel();
+          fade.cancel();
+          node.parentElement?.remove();
+        }
+        active.clear();
+        sync();
+      });
+      resize.observe(flight);
+    }
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) pending.length = 0;
+      updateSendButton();
+      sync();
+    });
+    document.addEventListener("visibilitychange", sync);
+    section.dataset.testimonialReady = "";
+    sync();
+  }
+</script>
+
+<style>
+  .testimonial-wallpaper {
+    background-color: #e3ecd8;
+    background-image:
+      var(--testimonial-wallpaper),
+      radial-gradient(ellipse at 82% 86%, #f0edc9 0%, transparent 62%),
+      linear-gradient(128deg, #d2e7da, #e6edcd 56%, #d2e2c4);
+    background-size:
+      228px 191px,
+      100% 100%,
+      100% 100%;
+    background-position: center, center, center;
+    background-repeat: repeat, no-repeat, no-repeat;
+  }
+
+  .testimonial-bubble {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 1px 5px rgb(46 29 58 / 0.15));
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .testimonial-source {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .testimonial-flight {
+    display: none;
+  }
+  [data-testimonial-ready] .testimonial-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-testimonial-ready] .testimonial-flight {
+    display: block;
+  }
+  .testimonial-flight {
+    position: relative;
+    height: clamp(22rem, 45vw, 30rem);
+    overflow: clip;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .testimonial-flight .testimonial-bubble,
+  .testimonial-flight :global(.testimonial-outgoing) {
+    transform-origin: bottom left;
+  }
+
+  .testimonial-composer-wrap {
+    padding: 0.5rem 1rem 1.25rem;
+  }
+  .testimonial-composer[hidden] {
+    display: none;
+  }
+  .testimonial-composer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 500px;
+    margin-inline: auto;
+    border-radius: 999px;
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    background: white;
+    box-shadow: 0 2px 12px rgb(46 60 41 / 0.13);
+  }
+  .testimonial-input {
+    flex: 1;
+    min-width: 0;
+    height: 2.5rem;
+    border-radius: 0.4rem;
+    color: #24292c;
+    outline: none;
+  }
+  .testimonial-input::placeholder {
+    color: #616d75;
+  }
+  .testimonial-send {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+    outline-offset: 3px;
+  }
+  .testimonial-send > :global(svg) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .testimonial-send > :global(.testimonial-send-idle) {
+    filter: grayscale(1);
+    opacity: 0.68;
+  }
+  .testimonial-send > :global(.testimonial-send-live) {
+    opacity: 0;
+    transform: scale(0.1);
+    transition:
+      opacity 280ms ease-in-out,
+      transform 280ms ease-in-out;
+  }
+  .testimonial-send:not(:disabled) > :global(.testimonial-send-live) {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .testimonial-send:hover:not(:disabled) > :global(.testimonial-send-live) {
+    filter: brightness(0.92);
+  }
+  .testimonial-send-loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(#2aabee, #229ed9);
+    pointer-events: none;
+  }
+  .testimonial-send-loader[hidden] {
+    display: none;
+  }
+  .testimonial-send-loader svg {
+    animation: testimonial-send-spin 720ms linear infinite;
+  }
+  @keyframes testimonial-send-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .testimonial-send:focus-visible {
+    outline: 2px solid #1c6b96;
+  }
+  .testimonial-send:disabled {
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .testimonial-send > :global(.testimonial-send-live) {
+      transition: none;
+    }
+    .testimonial-send-loader svg {
+      animation: none;
+    }
+  }
+  .testimonial-wallpaper :global(.testimonial-outgoing) {
+    position: relative;
+    margin: 0;
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    padding: 0.65rem 3.2rem 0.65rem 0.85rem;
+    color: #171717;
+    background: #fff;
+    box-shadow: 0 1px 5px rgb(46 29 58 / 0.15);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .testimonial-wallpaper :global(.testimonial-outgoing)::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: -0.3rem;
+    inset-block-end: 0;
+    width: 0.56rem;
+    height: 0.55rem;
+    background: inherit;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+  .testimonial-wallpaper :global(.testimonial-outgoing time) {
+    position: absolute;
+    inset-inline-end: 0.65rem;
+    inset-block-end: 0.45rem;
+    color: #657280;
+    font-size: 0.73rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .testimonial-local {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .testimonial-local:not(:empty) {
+      display: grid;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto 0.75rem;
+    }
+  }
+  .testimonial-flight > :global([data-testimonial-message]) {
+    position: absolute;
+    inset-block-start: 0;
+  }
+  /* Keep the same eight quotes readable without motion. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-testimonial-ready] .testimonial-flight {
+      display: none;
+    }
+    [data-testimonial-ready] .testimonial-source {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 1rem;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+</style>

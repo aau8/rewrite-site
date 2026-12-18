@@ -175,3 +175,26 @@ test("у вступительной анимации есть отдельный
   assert.match(html, /data-hero-intro-counter[^>]*>0,00%/);
   assert.match(html, /<h1\b[\s\S]*?data-hero-ai-badge[\s\S]*?<\/h1>/);
 });
+
+test("«Что о нас говорят» показывает только всплывающие отзывы, с узором отдельно от заголовка", () => {
+  const section = html.match(/<section\b[^>]*\bid="client-testimonials"[\s\S]*?<\/section>/u)?.[0];
+  assert.ok(section, "отдельная секция");
+  const afterHero = html.slice(html.indexOf("</section>", html.indexOf("data-site-hero")) + "</section>".length);
+  assert.match(afterHero, /^\s*<section\b[^>]*\bid="client-testimonials"/u, "сразу после главного экрана");
+  assert.doesNotMatch(section, /Лента|Пауза/u);
+  const composer = section.match(/<form\b[^>]*data-testimonial-composer[\s\S]*?<\/form>/u)?.[0];
+  assert.ok(composer, "форма для нового сообщения");
+  assert.match(composer, /<input\b[^>]*\btype="text"/u);
+  assert.match(composer, /<button\b[^>]*aria-label="Отправить"/u);
+  assert.match(composer, /<svg\b[^>]*data-telegram-mark="testimonial-send"/u);
+  assert.doesNotMatch(composer, /\baction=/u);
+  assert.ok(section.indexOf("data-testimonial-feed") < section.indexOf("data-testimonial-composer"));
+  const titleEnd = section.indexOf("</h2>");
+  const wallpaper = section.indexOf("testimonial-wallpaper.svg");
+  const feed = section.indexOf("data-testimonial-feed");
+  assert.ok(titleEnd >= 0 && titleEnd < wallpaper && wallpaper < feed);
+  const photos = new Set([...section.matchAll(/<img\b[^>]*src="([^"]+\.svg)"/gu)].map(([, src]) => src));
+  assert.equal(photos.size, 8);
+  assert.ok([...photos].every((src) => src.startsWith("/images/client-testimonials/")));
+  assert.match(html, /<section\b[^>]*\bid="reviews"/u, "прежняя секция остаётся");
+});

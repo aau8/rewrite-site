@@ -1,6 +1,7 @@
 ---
 import { Send } from "lucide-react";
 import CaseList from "../components/CaseList.astro";
+import ClientTestimonials from "../components/ClientTestimonials.astro";
 import Faq from "../components/Faq.astro";
 import HeroIntro from "../components/HeroIntro.astro";
 import HeroCircles from "../components/HeroCircles.astro";
@@ -71,6 +72,7 @@ import "../styles/site.css";
           <!-- <BreakButton client:load /> -->
         </PageContainer>
       </section>
+      <ClientTestimonials />
       {site.sections.cases && <CaseList />}
       {site.sections.video && <VideoSection />}
       {site.sections.reviews && <Reviews />}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="226" viewBox="0 0 270 226">
+  <g fill="none" stroke="#688657" stroke-opacity=".29" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(24 26) rotate(-13 19 14)">
+      <path d="M1 13 36 2 28 28 18 20 12 25 13 17Z M13 17 31 6 18 20"/>
+    </g>
+    <g transform="translate(114 14) rotate(10 11 14)">
+      <path d="M3 2h13l6 6v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z M16 2v6h6 M6 13h11 M6 18h11 M6 23h7"/>
+    </g>
+    <g transform="translate(190 22) rotate(-11 19 15)">
+      <path d="M8 3h23a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H14l-8 5 1-5a6 6 0 0 1-5-6V9a6 6 0 0 1 6-6Z M10 13h2m5 0h2m5 0h2"/>
+    </g>
+    <g transform="translate(68 87) rotate(8 15 13)">
+      <path d="M15 25S2 17 2 9a6 6 0 0 1 12-1l1 2 1-2a6 6 0 0 1 12 1c0 8-13 16-13 16Z"/>
+    </g>
+    <g transform="translate(155 89) rotate(-9 17 13)">
+      <path d="M17 7C13 4 7 3 2 5v17c5-2 11-1 15 2 4-3 10-4 15-2V5c-5-2-11-1-15 2Z M17 7v17 M6 10c3-1 6 0 8 1 M6 14c3-1 6 0 8 1 M20 11c2-1 5-2 8-1 M20 15c2-1 5-2 8-1"/>
+    </g>
+    <g transform="translate(22 156) rotate(8 14 11)">
+      <path d="M8 15 21 2a3 3 0 0 1 4 4L12 19l-7 3 3-7Z M17 6l4 4 M8 15l4 4 M2 25h18"/>
+    </g>
+    <g transform="translate(102 170) rotate(-14 14 10)">
+      <path d="m23 9-10 10a6 6 0 0 1-8-8L15 1a4 4 0 0 1 6 6L10 18a2 2 0 0 1-3-3L17 5"/>
+    </g>
+    <g transform="translate(196 157) rotate(12 17 17)">
+      <path d="M17 1c1 10 5 15 15 16-10 1-14 6-15 16C16 23 12 18 2 17 12 16 16 11 17 1Z M31 3v7m-3-3h6 M4 27v6m-3-3h6"/>
+    </g>
+    <g data-wallpaper-motif="party-popper" transform="translate(62 145) rotate(-13 14 15)">
+      <path d="M3 28 9 10l13 13Z M5 23l10 2 M7 17l11 7 M16 9l2-4 M22 13c4-5 8-2 8-7 M24 18l5-1 M12 4l-1-3 M21 4l2-3"/>
+      <circle cx="27" cy="21" r="1"/>
+    </g>
+    <g data-wallpaper-motif="party-popper" transform="translate(218 113) rotate(12 14 15)">
+      <path d="M3 28 9 10l13 13Z M5 23l10 2 M7 17l11 7 M16 9l2-4 M22 13c4-5 8-2 8-7 M24 18l5-1 M12 4l-1-3 M21 4l2-3"/>
+      <circle cx="27" cy="21" r="1"/>
+    </g>
+    <path d="M69 56v8m-4-4h8 M147 62v8m-4-4h8 M238 89v10m-5-5h10 M23 102v8m-4-4h8 M113 133v8m-4-4h8 M161 183v8m-4-4h8 M245 184v9m-4-4h8"/>
+    <circle cx="87" cy="24" r="2"/><circle cx="252" cy="30" r="2"/>
+    <circle cx="199" cy="117" r="2"/><circle cx="57" cy="140" r="2"/>
+    <circle cx="70" cy="194" r="2"/>
+  </g>
+</svg>
