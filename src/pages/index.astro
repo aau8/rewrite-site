@@ -83,7 +83,7 @@ import "../styles/site.css";
     <footer class="bg-primary py-[1.4rem] text-primary-foreground">
       <PageContainer class="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-mono text-[0.8rem]/normal font-semibold [&_a]:underline [&_a]:underline-offset-[0.2em]">
         <p class="w-full text-center">
-          © {site.copyrightYear} {site.brand}
+          © {site.copyrightYear} {site.brand} · <a href={`${import.meta.env.BASE_URL}photo-credits`}>Источники фото</a>
         </p>
         {site.contacts.studio && (
           <a href={site.contacts.studio}>Создано и поддерживается студией</a>
