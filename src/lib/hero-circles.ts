@@ -3,14 +3,12 @@ type Size = { width: number; height: number };
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Layout = { size: Size; content: Rect };
 
-export const labelSize = { width: 32, height: 16 };
 const gap = 16;
 const horizontalGap = 32;
-const labelGap = 4;
 const randomAttempts = 32;
 const stationary: Point = { x: 0, y: 0 };
 
-export type CirclePlacement = { point: Point; label: Point; diameter: number };
+export type CirclePlacement = { point: Point; diameter: number };
 type MovingPlacement = { placement: CirclePlacement; drift: Point };
 
 function distanceToRect({ x, y }: Point, bounds: Rect, drift = stationary) {
@@ -36,63 +34,19 @@ function isCirclePositionValid(
   );
 }
 
-function labelRect({ x, y }: Point): Rect {
-  return {
-    left: x - labelSize.width / 2,
-    top: y - labelSize.height / 2,
-    right: x + labelSize.width / 2,
-    bottom: y + labelSize.height / 2,
-  };
-}
-
-function overlap(a: Rect, b: Rect, clearance: number, drift = stationary) {
-  return (
-    a.left < b.right + clearance + drift.x &&
-    a.right > b.left - clearance - drift.x &&
-    a.top < b.bottom + clearance + drift.y &&
-    a.bottom > b.top - clearance - drift.y
-  );
-}
-
-function isLabelPositionValid(
-  { point, label, diameter }: CirclePlacement,
-  { size, content }: Layout,
-  drift = stationary,
-) {
-  const bounds = labelRect(label);
-  return (
-    bounds.left >= horizontalGap + drift.x &&
-    bounds.right <= size.width - horizontalGap - drift.x &&
-    bounds.top >= gap + drift.y &&
-    bounds.bottom <= size.height - gap - drift.y &&
-    distanceToRect(point, bounds) + 1e-6 >= diameter / 2 + labelGap &&
-    !overlap(bounds, content, gap, drift)
-  );
-}
-
 function stayApart(a: MovingPlacement, b: MovingPlacement) {
   const drift = { x: a.drift.x + b.drift.x, y: a.drift.y + b.drift.y };
-  const { point, label, diameter } = a.placement;
-  const { point: otherPoint, label: otherLabel, diameter: otherDiameter } = b.placement;
-  const radius = diameter / 2;
-  const otherRadius = otherDiameter / 2;
-  const bounds = labelRect(label);
-  const otherBounds = labelRect(otherLabel);
+  const { point, diameter } = a.placement;
+  const { point: otherPoint, diameter: otherDiameter } = b.placement;
   const dx = Math.max(0, Math.abs(point.x - otherPoint.x) - drift.x);
   const dy = Math.max(0, Math.abs(point.y - otherPoint.y) - drift.y);
-  return (
-    Math.hypot(dx, dy) >= radius + otherRadius + gap &&
-    distanceToRect(otherPoint, bounds, drift) >= otherRadius + labelGap &&
-    distanceToRect(point, otherBounds, drift) >= radius + labelGap &&
-    !overlap(bounds, otherBounds, labelGap, drift)
-  );
+  return Math.hypot(dx, dy) >= (diameter + otherDiameter) / 2 + gap;
 }
 
 function fitsInMotion(candidate: MovingPlacement, layout: Layout, occupied: MovingPlacement[]) {
   const { placement, drift } = candidate;
   return (
     isCirclePositionValid(placement.point, layout, placement.diameter, drift) &&
-    isLabelPositionValid(placement, layout, drift) &&
     occupied.every((other) => stayApart(candidate, other))
   );
 }
@@ -112,39 +66,18 @@ export function isCirclePlacementValid(
 export function findCirclePlacement(
   layout: Layout,
   occupied: CirclePlacement[],
-  { diameter, previous, drift = stationary }: { diameter: number; previous?: Point; drift?: Point },
+  { diameter, drift = stationary }: { diameter: number; drift?: Point },
 ): CirclePlacement | undefined {
-  const radius = diameter / 2;
-  const horizontal = radius + labelGap + labelSize.width / 2;
-  const vertical = radius + labelGap + labelSize.height / 2;
-  const labelOffsets = [
-    { x: horizontal, y: 0 },
-    { x: -horizontal, y: 0 },
-    { x: 0, y: -vertical },
-    { x: 0, y: vertical },
-  ];
   const stationaryNeighbors = occupied.map((placement) => ({ placement, drift: stationary }));
   const movingNeighbors = occupied.map((placement) => ({ placement, drift }));
   let fallback: CirclePlacement | undefined;
   let candidates = 0;
   for (const point of candidatePositions(layout, diameter)) {
     if (++candidates > randomAttempts * 5 && fallback) return fallback;
-    if (!isCirclePositionValid(point, layout, diameter)) continue;
-    if (previous && Math.hypot(point.x - previous.x, point.y - previous.y) < gap) continue;
-
-    for (const offset of labelOffsets) {
-      const placement = {
-        point,
-        label: { x: point.x + offset.x, y: point.y + offset.y },
-        diameter,
-      };
-      if (fitsInMotion({ placement, drift }, layout, movingNeighbors)) return placement;
-      if (
-        !fallback &&
-        fitsInMotion({ placement, drift: stationary }, layout, stationaryNeighbors)
-      ) {
-        fallback = placement;
-      }
+    const placement = { point, diameter };
+    if (fitsInMotion({ placement, drift }, layout, movingNeighbors)) return placement;
+    if (!fallback && fitsInMotion({ placement, drift: stationary }, layout, stationaryNeighbors)) {
+      fallback = placement;
     }
   }
   return fallback;
@@ -153,7 +86,7 @@ export function findCirclePlacement(
 export function planCircleDrifts(layout: Layout, placements: CirclePlacement[], limit: Point) {
   const tracks = placements.map((placement) => ({ placement, drift: stationary }));
 
-  // Reserve each avatar and label's entire path, not just its position this frame.
+  // Reserve each avatar's entire path, not just its position this frame.
   for (const track of tracks) {
     const others = tracks.filter((other) => other !== track);
     const fits = (drift: Point) =>
