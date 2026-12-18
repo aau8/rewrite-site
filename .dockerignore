@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!package.json
+!pnpm-lock.yaml
+!astro.config.mjs
+!postcss.config.mjs
+!tsconfig.json
+!public/
+!public/**
+!src/
+!src/**
+.env*
+**/.env*
+**/.DS_Store

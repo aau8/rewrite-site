@@ -1,0 +1,7 @@
+services:
+  site:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${SITE_PORT:-8080}:4321"
