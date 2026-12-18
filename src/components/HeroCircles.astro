@@ -1,27 +1,33 @@
 <div
   data-hero-circles
-  class="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+  class="pointer-events-none absolute inset-0 z-10 overflow-hidden select-none"
 >
   <template data-hero-circle-template>
-    <span class="absolute -translate-x-1/2 -translate-y-1/2 motion-safe:transition-colors">
+    <span class="absolute -translate-x-1/2 -translate-y-1/2">
       <button
         type="button"
-        class="pointer-events-auto relative block size-full cursor-[inherit] rounded-full bg-neutral-400 bg-cover bg-center hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none motion-safe:transition-[scale]"
+        class="group/circle pointer-events-auto relative block size-full cursor-[inherit] rounded-full bg-neutral-400 bg-cover bg-center hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none motion-safe:transition-[scale]"
       >
-        <svg
-          viewBox="0 0 32 32"
-          class="absolute inset-0 size-full fill-none"
+        <span
           aria-hidden="true"
-          focusable="false"
+          class="pointer-events-none absolute right-[0%] bottom-[0%] grid size-[44%] place-items-center rounded-full border-[length:var(--hero-icon-rim)] border-white bg-white p-[var(--hero-icon-rim)]"
         >
-          <circle cx="16" cy="16" r="14.75" stroke-width="2.5" class="stroke-white/70"></circle>
-        </svg>
+          <img
+            src={`${import.meta.env.BASE_URL}images/hero-ai-present.svg`}
+            alt=""
+            width="22"
+            height="20"
+            class="col-start-1 row-start-1 size-full object-contain group-data-[complete]/circle:invisible"
+          />
+          <img
+            src={`${import.meta.env.BASE_URL}images/hero-ai-absent.svg`}
+            alt=""
+            width="20"
+            height="20"
+            class="invisible col-start-1 row-start-1 size-full object-contain group-data-[complete]/circle:visible"
+          />
+        </span>
       </button>
-      <span
-        data-circle-percentage
-        aria-hidden="true"
-        class="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[0.625rem] leading-none font-bold tabular-nums"
-      ></span>
     </span>
   </template>
   <template data-hero-reaction>
@@ -36,7 +42,6 @@
   import {
     findCirclePlacement,
     isCirclePlacementValid,
-    labelSize,
     planCircleDrifts,
   } from "@/lib/hero-circles";
   import type { CirclePlacement, Point } from "@/lib/hero-circles";
@@ -47,7 +52,7 @@
     ?.querySelector<HTMLTemplateElement>("[data-hero-circle-template]")
     ?.content.querySelector("span");
 
-  const reactionThresholds = { red: 50, orange: 20, yellow: 10 };
+  const reactionThresholds = { red: 50, orange: 20 };
   const reactionEmoji = {
     red: ["😡", "🤬", "😭", "💢"],
     orange: ["😬", "😟", "😕", "😮‍💨"],
@@ -55,15 +60,6 @@
     green: ["😄", "🔥", "👍", "🎉", "🙌", "✨"],
   };
   type ReactionMood = keyof typeof reactionEmoji;
-
-  const colorStops = [
-    { value: 0, color: "#15803d" },
-    { value: reactionThresholds.yellow, color: "#a16207" },
-    { value: 16, color: "#a16207" },
-    { value: reactionThresholds.orange, color: "#c2410c" },
-    { value: 45, color: "#c2410c" },
-    { value: reactionThresholds.red, color: "#b42318" },
-  ];
 
   const reactionTemplate = layer
     ?.querySelector<HTMLTemplateElement>("[data-hero-reaction]")
@@ -80,17 +76,11 @@
     return value > 0 ? "yellow" : "green";
   }
 
-  function percentageColor(value: number) {
-    for (let index = 1; index < colorStops.length; index++) {
-      const lower = colorStops[index - 1]!;
-      const upper = colorStops[index]!;
-      if (value > upper.value) continue;
-      if (lower.color === upper.color) return lower.color;
-      const lowerWeight = (100 * (upper.value - value)) / (upper.value - lower.value);
-      return `color-mix(in srgb, ${lower.color} ${lowerWeight}%, ${upper.color})`;
-    }
-
-    return colorStops.at(-1)!.color;
+  function clickCapsForPercentage(value: number): readonly number[] {
+    if (value < reactionThresholds.orange) return [0];
+    if (value < reactionThresholds.red) return [16, 0];
+    if (value < 75) return [45, 16, 0];
+    return [45, 16, 8, 0];
   }
 
   function decorateHero(
@@ -105,10 +95,10 @@
     const targetCount = 6;
     const entranceDuration = 450;
     const entranceInterval = 250;
-    const completionHold = 160;
+    const completionHold = 1000;
     const fadeDuration = 300;
     const maxActiveReactions = 18;
-    const clickCaps = [45, 16, 8, 0] as const;
+    const mobile = window.matchMedia("(width < 48rem)");
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const avatars = Array.from({ length: 16 }, (_, index) => {
@@ -116,23 +106,26 @@
       return `${import.meta.env.BASE_URL}images/hero-avatars/avatar-${number}.jpg`;
     });
 
-    type Circle = {
+    type SizedPlacement = {
       placement: CirclePlacement;
+      sizeVariant: number;
+    };
+    type Circle = SizedPlacement & {
       element: HTMLElement;
       button: HTMLButtonElement;
-      label: HTMLElement;
       avatar?: string;
       percentage: number;
+      clickCaps: readonly number[];
       clicks: number;
       startedAt: number;
       entered: boolean;
+      entranceReacted: boolean;
       drift: Point;
       driftLimit: Point;
       driftPhase: Point;
       driftPeriod: Point;
       completedAt?: number;
       recoil?: Animation;
-      restoreFocus?: boolean;
     };
     type FloatingReaction = {
       element: HTMLElement;
@@ -141,81 +134,140 @@
       rise: number;
       wave: number;
     };
+    type ConfettiPiece = {
+      element: HTMLElement;
+      startedAt: number;
+      duration: number;
+      fall: number;
+      sway: number;
+      spin: number;
+    };
     let circles: Circle[] = [];
     let reactions: FloatingReaction[] = [];
+    let confetti: ConfettiPiece[] = [];
     let visible = false;
     let activeTime = 0;
     let lastFrameTime: number | undefined;
     let frameId: number | undefined;
     let nextFillAt = 0;
+    let spawnedInRound = 0;
+    let completedInRound = 0;
+    let hasClickedCircle = false;
+    let focusNextCircle = false;
+    let idleReactionTimer: number | undefined;
+    let lastIdleCircle: Circle | undefined;
     let layout = measure();
 
     function measure() {
       const frame = layer.getBoundingClientRect();
       const boxes = content.map((element) => element.getBoundingClientRect());
+      const contentTop = Math.min(...boxes.map((box) => box.top)) - frame.top;
 
       return {
-        diameter: desktop.matches ? 64 : 32,
-        size: { width: frame.width, height: frame.height },
+        size: {
+          width: frame.width,
+          height: mobile.matches ? Math.max(0, contentTop) : frame.height,
+        },
         content: {
           left: Math.min(...boxes.map((box) => box.left)) - frame.left,
-          top: Math.min(...boxes.map((box) => box.top)) - frame.top,
+          top: contentTop,
           right: Math.max(...boxes.map((box) => box.right)) - frame.left,
           bottom: Math.max(...boxes.map((box) => box.bottom)) - frame.top,
         },
       };
     }
 
-    function addCircle(placement: CirclePlacement, previousAvatar?: string) {
+    function addCircle({ placement, sizeVariant }: SizedPlacement) {
       const available = avatars.filter(
-        (url) => url !== previousAvatar && !circles.some((circle) => circle.avatar === url),
+        (url) => !circles.some((circle) => circle.avatar === url),
       );
       const avatar = available[Math.floor(Math.random() * available.length)];
       const element = template.cloneNode(true) as HTMLElement;
       const button = element.querySelector("button")!;
-      const label = element.querySelector<HTMLElement>("[data-circle-percentage]")!;
       if (avatar) button.style.backgroundImage = `url("${avatar}")`;
-      label.style.width = `${labelSize.width}px`;
-      label.style.height = `${labelSize.height}px`;
+      const percentage = 10 + Math.floor(Math.random() * 91);
 
       const circle: Circle = {
         placement,
+        sizeVariant,
         element,
         button,
-        label,
         avatar,
-        percentage: 10 + Math.floor(Math.random() * 91),
+        percentage,
+        clickCaps: clickCapsForPercentage(percentage),
         clicks: 0,
         startedAt: activeTime,
         entered: false,
+        entranceReacted: false,
         drift: { x: 0, y: 0 },
         driftLimit: { x: 0, y: 0 },
-        driftPhase: { x: Math.random() * Math.PI * 2, y: Math.random() * Math.PI * 2 },
-        driftPeriod: { x: 5200 + Math.random() * 2400, y: 4100 + Math.random() * 1800 },
+        driftPhase: {
+          x: Math.random() * Math.PI * 2,
+          y: Math.random() * Math.PI * 2,
+        },
+        driftPeriod: {
+          x: 5200 + Math.random() * 2400,
+          y: 4100 + Math.random() * 1800,
+        },
       };
       positionCircle(circle, placement);
-      renderPercentage(circle);
+      reflectPercentage(circle);
       renderCircle(circle, reducedMotion.matches);
-      button.addEventListener("click", (event) => decreasePercentage(circle, event));
+      button.addEventListener("click", (event) =>
+        decreasePercentage(circle, event),
+      );
       circles.push(circle);
       layer.append(element);
+      if (focusNextCircle) {
+        focusNextCircle = false;
+        if (document.activeElement === document.body) {
+          button.focus({ preventScroll: true });
+        }
+      }
       refreshDrift();
-      return circle;
+      syncIdleReactions();
     }
 
     function positionCircle(circle: Circle, placement: CirclePlacement) {
-      const { point, label } = placement;
-      const diameter = layout.diameter;
+      const { point, diameter } = placement;
       circle.placement = placement;
-      circle.element.style.width = circle.element.style.height = `${diameter}px`;
+      circle.element.style.width =
+        circle.element.style.height = `${diameter}px`;
+      circle.element.style.setProperty("--hero-icon-rim", `${diameter / 32}px`);
       circle.element.style.left = `${point.x}px`;
       circle.element.style.top = `${point.y}px`;
-      circle.label.style.left = `${diameter / 2 + label.x - point.x}px`;
-      circle.label.style.top = `${diameter / 2 + label.y - point.y}px`;
     }
 
     function preferredDrift(): Point {
       return desktop.matches ? { x: 14, y: 10 } : { x: 9, y: 6 };
+    }
+
+    function circleSizes() {
+      if (desktop.matches) return [60, 62, 64, 66, 68, 70, 72];
+      return mobile.matches ? [36, 38, 40, 42] : [30, 32, 34, 36];
+    }
+
+    function findSpace(
+      occupied: Circle[],
+      sizeVariant: number,
+    ): SizedPlacement | undefined {
+      const sizes = circleSizes();
+      const preferred = Math.floor(sizeVariant * sizes.length);
+      const placements = occupied.map((circle) => circle.placement);
+
+      for (const index of preferred === 0 ? [0] : [preferred, 0]) {
+        const placement = findCirclePlacement(layout, placements, {
+          diameter: sizes[index]!,
+          drift: preferredDrift(),
+        });
+        if (placement) {
+          return {
+            placement,
+            sizeVariant:
+              index === preferred ? sizeVariant : (index + 0.5) / sizes.length,
+          };
+        }
+      }
     }
 
     function refreshDrift() {
@@ -232,59 +284,86 @@
       });
     }
 
-    function renderPercentage({ percentage, element, button, label }: Circle) {
-      const value = `${percentage}%`;
-      label.textContent = value;
-      element.style.color = percentageColor(percentage);
+    function reflectPercentage({ percentage, button }: Circle) {
+      button.dataset.aiPercentage = String(percentage);
       button.setAttribute(
         "aria-label",
-        percentage === 0 ? "Процент ИИ: 0%" : `Уменьшить процент ИИ. Сейчас: ${value}`,
+        percentage === 0
+          ? "Признаки ИИ убраны"
+          : "Уменьшить процент ИИ",
       );
     }
 
     function renderCircle(circle: Circle, staticMode: boolean, frameStep = 0) {
-      const { element, label, startedAt, completedAt } = circle;
+      const { element, startedAt, completedAt } = circle;
       const elapsed = activeTime - startedAt;
       if (!circle.entered || completedAt !== undefined || staticMode) {
         if (staticMode || elapsed >= entranceDuration) circle.entered = true;
-        const entrance = circle.entered ? 1 : 1 - (1 - elapsed / entranceDuration) ** 3;
-        const fade = completedAt === undefined
-          ? 0
-          : Math.min(1, Math.max(0, (activeTime - completedAt - completionHold) / fadeDuration));
+        const entrance = circle.entered
+          ? 1
+          : 1 - (1 - elapsed / entranceDuration) ** 3;
+        const fade =
+          staticMode || completedAt === undefined
+            ? 0
+            : Math.min(
+                1,
+                Math.max(
+                  0,
+                  (activeTime - completedAt - completionHold) / fadeDuration,
+                ),
+              );
         element.style.opacity = String(entrance * (1 - fade));
         element.style.scale = String(0.1 + 0.9 * entrance);
-        label.style.marginTop = `${4 * (1 - entrance)}px`;
       }
 
       if (staticMode) {
+        circle.entranceReacted = true;
         element.style.transform = "";
         return;
       }
 
       const easing = 1 - Math.exp(-frameStep / 280);
       const offset = (axis: keyof Point) => {
-        circle.drift[axis] += (circle.driftLimit[axis] - circle.drift[axis]) * easing;
-        const phase = circle.driftPhase[axis] + (elapsed / circle.driftPeriod[axis]) * Math.PI * 2;
+        circle.drift[axis] +=
+          (circle.driftLimit[axis] - circle.drift[axis]) * easing;
+        const phase =
+          circle.driftPhase[axis] +
+          (elapsed / circle.driftPeriod[axis]) * Math.PI * 2;
         return Math.sin(phase) * circle.drift[axis];
       };
       element.style.transform = `translate(${offset("x")}px, ${offset("y")}px)`;
+
+      if (!circle.entranceReacted && elapsed >= entranceDuration / 2) {
+        circle.entranceReacted = true;
+        if (circle.clicks === 0) emitReactions(circle, "red");
+      }
     }
 
     function decreasePercentage(circle: Circle, event: MouseEvent) {
-      const cap = clickCaps[circle.clicks];
+      if (circle.completedAt !== undefined) return;
+      const cap = hasClickedCircle ? circle.clickCaps[circle.clicks] : 0;
       if (cap === undefined) return;
+      hasClickedCircle = true;
       circle.clicks++;
       circle.percentage = Math.min(cap, Math.ceil(circle.percentage / 2));
-      renderPercentage(circle);
+      reflectPercentage(circle);
 
       if (!reducedMotion.matches) {
         playRecoil(circle, event);
         emitReactions(circle);
       }
       if (circle.percentage === 0) {
+        completedInRound++;
         circle.completedAt = activeTime;
-        circle.restoreFocus = event.detail === 0 && document.activeElement === circle.button;
+        const moveFocus =
+          event.detail === 0 && document.activeElement === circle.button;
+        circle.button.dataset.complete = "";
         circle.button.disabled = true;
+        if (moveFocus) {
+          const next = circles.find((current) => current.completedAt === undefined);
+          if (next) next.button.focus({ preventScroll: true });
+          else focusNextCircle = true;
+        }
       }
       syncPlayback();
     }
@@ -299,7 +378,13 @@
       const x = hasDirection ? dx / length : 0.6;
       const y = hasDirection ? dy / length : -0.8;
       const turn = x < 0 ? -1 : 1;
-      const pose = (push: number, sway: number, angle: number, sx: number, sy: number) =>
+      const pose = (
+        push: number,
+        sway: number,
+        angle: number,
+        sx: number,
+        sy: number,
+      ) =>
         `translate(${x * push - y * sway}px, ${y * push + x * sway}px) rotate(${angle * turn}deg) scale(${sx}, ${sy})`;
 
       const start = getComputedStyle(button).transform;
@@ -307,10 +392,26 @@
       const recoil = button.animate(
         [
           { offset: 0, transform: start, easing: "ease-out" },
-          { offset: 0.19, transform: pose(7, 1, 8, 0.86, 0.94), easing: "ease-in-out" },
-          { offset: 0.43, transform: pose(3, -3, -7, 1.06, 0.96), easing: "ease-in-out" },
-          { offset: 0.63, transform: pose(-2, 1.5, 4, 0.98, 1.03), easing: "ease-out" },
-          { offset: 0.81, transform: pose(1, -0.5, -2, 1.01, 0.99), easing: "ease-out" },
+          {
+            offset: 0.19,
+            transform: pose(7, 1, 8, 0.86, 0.94),
+            easing: "ease-in-out",
+          },
+          {
+            offset: 0.43,
+            transform: pose(3, -3, -7, 1.06, 0.96),
+            easing: "ease-in-out",
+          },
+          {
+            offset: 0.63,
+            transform: pose(-2, 1.5, 4, 0.98, 1.03),
+            easing: "ease-out",
+          },
+          {
+            offset: 0.81,
+            transform: pose(1, -0.5, -2, 1.01, 0.99),
+            easing: "ease-out",
+          },
           { offset: 1, transform: pose(0, 0, 0, 1, 1) },
         ],
         { duration: 330 },
@@ -321,10 +422,12 @@
       };
     }
 
-    function emitReactions(circle: Circle) {
-      const mood = moodForPercentage(circle.percentage);
+    function emitReactions(
+      circle: Circle,
+      mood = moodForPercentage(circle.percentage),
+      count = mood === "green" ? 3 : 2,
+    ) {
       const options = [...reactionEmoji[mood]];
-      const count = mood === "green" ? 3 : 2;
       const frame = layer.getBoundingClientRect();
       const portrait = circle.button.getBoundingClientRect();
       const centerX = portrait.left - frame.left + portrait.width / 2;
@@ -338,15 +441,31 @@
         const side = index === 1 ? firstSide : -firstSide;
         const angle = 0.15 + Math.random() * 0.55;
         const wave = (4 + Math.random() * 5) * side;
-        const rawX = index === 0 ? centerX : centerX + side * Math.cos(angle) * portraitRadius;
-        const y = index === 0 ? centerY : centerY - Math.sin(angle) * portraitRadius;
+        const fromEdge = count === 1 || index > 0;
+        const rawX = fromEdge
+          ? centerX + side * Math.cos(angle) * portraitRadius
+          : centerX;
+        const y = fromEdge
+          ? centerY - Math.sin(angle) * portraitRadius
+          : centerY;
         const margin = emojiRadius + Math.abs(wave);
         const x = Math.max(margin, Math.min(frame.width - margin, rawX));
-        const nearContent = x + margin > left && x - margin < right && y > top - emojiRadius;
-        const ceiling = nearContent ? Math.min(y, bottom + emojiRadius + 4) : emojiRadius;
-        const rise = Math.max(0, Math.min(38 + Math.random() * 16, y - ceiling));
+        const nearContent =
+          x + margin > left && x - margin < right && y > top - emojiRadius;
+        const ceiling = nearContent
+          ? Math.min(y, bottom + emojiRadius + 4)
+          : emojiRadius;
+        const rise = Math.max(
+          0,
+          Math.min(38 + Math.random() * 16, y - ceiling),
+        );
         const element = reactionTemplate.cloneNode() as HTMLElement;
-        element.textContent = options.splice(Math.floor(Math.random() * options.length), 1)[0]!;
+        element.textContent = options.splice(
+          Math.floor(Math.random() * options.length),
+          1,
+        )[0]!;
+        if (mood === "red")
+          element.classList.add("drop-shadow-[0_0_3px_#ec000080]");
         element.style.left = `${x}px`;
         element.style.top = `${y}px`;
         element.style.opacity = "0";
@@ -359,90 +478,222 @@
           wave,
         });
       }
-      while (reactions.length > maxActiveReactions) reactions.shift()?.element.remove();
+      while (reactions.length > maxActiveReactions)
+        reactions.shift()?.element.remove();
     }
 
     function renderReactions() {
-      reactions = reactions.filter(({ element, startedAt, duration, rise, wave }) => {
-        const progress = (activeTime - startedAt) / duration;
-        if (progress < 0) return true;
-        if (progress >= 1) {
-          element.remove();
-          return false;
-        }
+      reactions = reactions.filter(
+        ({ element, startedAt, duration, rise, wave }) => {
+          const progress = (activeTime - startedAt) / duration;
+          if (progress < 0) return true;
+          if (progress >= 1) {
+            element.remove();
+            return false;
+          }
 
-        const x = Math.sin(progress * Math.PI * 2.5) * wave;
-        const y = -rise * (1 - (1 - progress) ** 2);
-        const scale = 0.65 + 0.45 * Math.min(progress * 4, 1);
-        element.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        element.style.opacity = String(Math.min(progress * 8, 1, (1 - progress) * 2.5));
-        return true;
-      });
+          const x = Math.sin(progress * Math.PI * 2.5) * wave;
+          const y = -rise * (1 - (1 - progress) ** 2);
+          const scale = 0.65 + 0.45 * Math.min(progress * 4, 1);
+          element.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+          element.style.opacity = String(
+            Math.min(progress * 8, 1, (1 - progress) * 2.5),
+          );
+          return true;
+        },
+      );
+    }
+
+    function clearConfetti() {
+      for (const { element } of confetti) element.remove();
+      confetti = [];
+    }
+
+    function launchConfetti() {
+      clearConfetti();
+      const colors = [
+        "var(--accent)",
+        "#8b5cf6",
+        "#e01aff",
+        "#008b39",
+        "#38bdf8",
+        "#ec0000",
+      ];
+      const count = mobile.matches ? 24 : 40;
+      const height = layer.clientHeight;
+      const burst = document.createDocumentFragment();
+
+      for (let index = 0; index < count; index++) {
+        const element = document.createElement("span");
+        element.className =
+          "pointer-events-none absolute top-0 z-20 rounded-[1px] opacity-0";
+        element.setAttribute("aria-hidden", "true");
+        element.style.left = `${((index + Math.random()) / count) * 100}%`;
+        element.style.width = `${4 + Math.random() * 4}px`;
+        element.style.height = `${6 + Math.random() * 6}px`;
+        element.style.backgroundColor = colors[index % colors.length]!;
+        burst.append(element);
+
+        confetti.push({
+          element,
+          startedAt: activeTime + Math.random() * 180,
+          duration: 1000 + Math.random() * 500,
+          fall: height * (0.65 + Math.random() * 0.3),
+          sway: (12 + Math.random() * 20) * (Math.random() < 0.5 ? -1 : 1),
+          spin: (180 + Math.random() * 360) * (Math.random() < 0.5 ? -1 : 1),
+        });
+      }
+
+      layer.append(burst);
+      const endsAt = Math.max(
+        ...confetti.map(({ startedAt, duration }) => startedAt + duration),
+      );
+      return endsAt - activeTime;
+    }
+
+    function renderConfetti() {
+      confetti = confetti.filter(
+        ({ element, startedAt, duration, fall, sway, spin }) => {
+          const progress = (activeTime - startedAt) / duration;
+          if (progress < 0) return true;
+          if (progress >= 1) {
+            element.remove();
+            return false;
+          }
+
+          const x = Math.sin(progress * Math.PI * 2) * sway;
+          const y = -12 + fall * (0.45 * progress + 0.55 * progress ** 2);
+          element.style.transform = `translate(${x}px, ${y}px) rotate(${spin * progress}deg) rotateY(${720 * progress}deg)`;
+          element.style.opacity = String(
+            Math.min(progress * 10, 1, (1 - progress) * 4),
+          );
+          return true;
+        },
+      );
     }
 
     function addIfRoom() {
-      if (circles.length >= targetCount) return false;
-      const placement = findCirclePlacement(layout, circles.map((circle) => circle.placement), {
-        drift: preferredDrift(),
-      });
-      if (!placement) return false;
+      if (spawnedInRound >= targetCount) return false;
+      const space = findSpace(circles, Math.random());
+      if (!space) return false;
 
-      addCircle(placement);
+      spawnedInRound++;
+      addCircle(space);
       return true;
     }
 
-    function replaceCompleted(staticMode: boolean) {
-      for (const circle of circles) {
-        const { completedAt, placement, element, button } = circle;
-        if (completedAt === undefined) continue;
-        if (!staticMode && activeTime < completedAt + completionHold + fadeDuration) continue;
+    function resetRound(fillDelay = 0) {
+      spawnedInRound = 0;
+      completedInRound = 0;
+      lastIdleCircle = undefined;
+      nextFillAt = activeTime + fillDelay;
+    }
 
-        const others = circles.filter((current) => current !== circle);
-        const alternative = findCirclePlacement(
-          layout,
-          others.map((current) => current.placement),
-          { previous: placement.point, drift: preferredDrift() },
-        );
-        const restoreFocus = circle.restoreFocus &&
-          (document.activeElement === document.body || document.activeElement === button);
-
-        element.remove();
-        circles = others;
-        // The retiring circle still reserved this placement, so it remains free if no other fits.
-        const replacement = addCircle(alternative ?? placement, circle.avatar);
-        if (restoreFocus) replacement.button.focus({ preventScroll: true });
+    function fillRound(staticMode: boolean) {
+      if (nextFillAt === Infinity) return;
+      if (staticMode) {
+        while (addIfRoom()) {
+          // Show the whole round at once when motion is reduced.
+        }
+        nextFillAt = Infinity;
+      } else if (activeTime >= nextFillAt) {
+        nextFillAt =
+          addIfRoom() && spawnedInRound < targetCount
+            ? activeTime + entranceInterval
+            : Infinity;
       }
     }
 
-    function canAnimate() {
-      return visible && !document.hidden && !reducedMotion.matches;
+    function removeCompleted(staticMode: boolean) {
+      const hold = completionHold + (staticMode ? 0 : fadeDuration);
+      const before = circles.length;
+      circles = circles.filter(({ completedAt, element }) => {
+        if (completedAt === undefined || activeTime < completedAt + hold) return true;
+        element.remove();
+        return false;
+      });
+      if (circles.length === before) return;
+      if (circles.length === 0) {
+        const celebrationDuration =
+          !staticMode && completedInRound === spawnedInRound
+            ? launchConfetti()
+            : 0;
+        resetRound(celebrationDuration * 0.8);
+      } else {
+        refreshDrift();
+      }
+    }
+
+    function canPlay() {
+      return visible && !document.hidden;
+    }
+
+    function syncIdleReactions() {
+      if (
+        !canPlay() ||
+        reducedMotion.matches ||
+        !circles.some((circle) => circle.clicks === 0)
+      ) {
+        window.clearTimeout(idleReactionTimer);
+        idleReactionTimer = undefined;
+        return;
+      }
+      if (idleReactionTimer !== undefined) return;
+
+      idleReactionTimer = window.setTimeout(
+        () => {
+          idleReactionTimer = undefined;
+          if (!canPlay() || reducedMotion.matches) return;
+
+          const untouched = circles.filter(
+            (circle) => circle.entered && circle.clicks === 0,
+          );
+          const others = untouched.filter(
+            (circle) => circle !== lastIdleCircle,
+          );
+          const candidates = others.length > 0 ? others : untouched;
+          const circle =
+            candidates[Math.floor(Math.random() * candidates.length)];
+          if (circle) {
+            lastIdleCircle = circle;
+            emitReactions(circle, "red", 1);
+          }
+          syncPlayback();
+        },
+        3000 + Math.random() * 3000,
+      );
     }
 
     function tick(timestamp: number) {
       frameId = undefined;
-      if (!canAnimate()) {
+      if (!canPlay()) {
         lastFrameTime = undefined;
         return;
       }
 
-      const frameStep = lastFrameTime === undefined ? 0 : Math.min(timestamp - lastFrameTime, 100);
+      const frameStep =
+        lastFrameTime === undefined
+          ? 0
+          : Math.min(timestamp - lastFrameTime, 100);
       activeTime += frameStep;
       lastFrameTime = timestamp;
 
-      replaceCompleted(false);
-      if (activeTime >= nextFillAt) {
-        nextFillAt = addIfRoom() && circles.length < targetCount
-          ? activeTime + entranceInterval
-          : Infinity;
+      const staticMode = reducedMotion.matches;
+      removeCompleted(staticMode);
+      fillRound(staticMode);
+      if (!staticMode) {
+        for (const circle of circles) renderCircle(circle, false, frameStep);
+        renderReactions();
+        renderConfetti();
       }
 
-      for (const circle of circles) renderCircle(circle, false, frameStep);
-      renderReactions();
-      if (hasAnimationWork()) frameId = requestAnimationFrame(tick);
+      if (hasPlaybackWork(staticMode)) frameId = requestAnimationFrame(tick);
       else lastFrameTime = undefined;
     }
 
-    function hasAnimationWork() {
+    function hasPlaybackWork(staticMode: boolean) {
+      if (staticMode)
+        return circles.some((circle) => circle.completedAt !== undefined);
       return (
         circles.some(
           (circle) =>
@@ -452,39 +703,46 @@
             circle.driftLimit.y > 0,
         ) ||
         reactions.length > 0 ||
+        confetti.length > 0 ||
         nextFillAt < Infinity
       );
     }
 
     function syncPlayback() {
-      if (!canAnimate()) {
-        if (frameId !== undefined) cancelAnimationFrame(frameId);
-        frameId = undefined;
-        lastFrameTime = undefined;
-        if (!reducedMotion.matches) return;
-
+      const staticMode = reducedMotion.matches;
+      syncIdleReactions();
+      if (staticMode) {
         for (const { element } of reactions) element.remove();
         reactions = [];
+        clearConfetti();
         for (const circle of circles) {
           circle.recoil?.cancel();
           circle.recoil = undefined;
         }
-        replaceCompleted(true);
-        while (addIfRoom()) {
-          // Render the composition in one pass, without staggering.
-        }
+        fillRound(true);
         for (const circle of circles) renderCircle(circle, true);
-      } else if (frameId === undefined && hasAnimationWork()) {
+      }
+
+      if (!canPlay() || !hasPlaybackWork(staticMode)) {
+        if (frameId !== undefined) cancelAnimationFrame(frameId);
+        frameId = undefined;
+        lastFrameTime = undefined;
+      } else if (frameId === undefined) {
         frameId = requestAnimationFrame(tick);
       }
     }
 
     function reflow() {
       layout = measure();
+      const sizes = circleSizes();
       const retained: CirclePlacement[] = [];
       const displaced: Circle[] = [];
       circles = circles.filter((circle) => {
-        if (isCirclePlacementValid(circle.placement, layout, retained)) {
+        const diameter = sizes[Math.floor(circle.sizeVariant * sizes.length)];
+        if (
+          circle.placement.diameter === diameter &&
+          isCirclePlacementValid(circle.placement, layout, retained)
+        ) {
           retained.push(circle.placement);
           positionCircle(circle, circle.placement);
           return true;
@@ -493,21 +751,19 @@
         return false;
       });
       for (const circle of displaced) {
-        const placement = circle.completedAt === undefined
-          ? findCirclePlacement(layout, circles.map((current) => current.placement), {
-            drift: preferredDrift(),
-          })
-          : undefined;
-        if (placement) {
-          positionCircle(circle, placement);
+        const space =
+          circle.completedAt === undefined
+            ? findSpace(circles, circle.sizeVariant)
+            : undefined;
+        if (space) {
+          circle.sizeVariant = space.sizeVariant;
+          positionCircle(circle, space.placement);
           circles.push(circle);
         } else {
           circle.element.remove();
         }
       }
-      if (circles.length < targetCount && nextFillAt === Infinity) {
-        nextFillAt = activeTime;
-      }
+      if (circles.length === 0 && confetti.length === 0) resetRound();
       refreshDrift();
       for (const circle of circles) renderCircle(circle, reducedMotion.matches);
       syncPlayback();
@@ -524,6 +780,7 @@
 
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
+    mobile.addEventListener("change", reflow);
     desktop.addEventListener("change", reflow);
     syncPlayback();
   }
