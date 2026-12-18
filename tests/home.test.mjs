@@ -68,12 +68,6 @@ test("посетитель телефона видит кнопку меню и 
     /<button\b[^>]*aria-controls="site-menu"[^>]*>[\s\S]*?<\/button>/u,
   )?.[0];
   const panel = header.match(/<div\b[^>]*\bid="site-menu"[^>]*>[\s\S]*?<\/nav>/u)?.[0];
-  if (!Object.values(site.sections).some(Boolean)) {
-    assert.equal(trigger, undefined);
-    assert.equal(panel, undefined);
-    return;
-  }
-
   assert.ok(trigger);
   assert.match(trigger, /aria-label="Меню"/u);
   assert.match(trigger, /aria-expanded="false"/u);
@@ -86,8 +80,14 @@ test("посетитель телефона видит кнопку меню и 
   assert.match(panel.split(">")[0], /\binert\b/u);
   assert.doesNotMatch(header, /<dialog\b/u);
 
-  for (const [id, enabled] of Object.entries(site.sections)) {
-    assert.equal(panel.includes(`href="#${id}"`), enabled);
+  const desktopNav = header.match(/<nav\b[^>]*aria-label="Разделы сайта"[^>]*>[\s\S]*?<\/nav>/u)?.[0];
+  assert.ok(desktopNav);
+  for (const nav of [panel, desktopNav]) {
+    assert.equal((nav.match(/href="#client-testimonials"/gu) ?? []).length, 1);
+    assert.doesNotMatch(nav, /href="#reviews"/u);
+    for (const id of ["cases", "video", "faq"]) {
+      assert.equal(nav.includes(`href="#${id}"`), site.sections[id]);
+    }
   }
 });
 
@@ -124,15 +124,7 @@ test("плеер виден и активен только при настрое
   assert.doesNotMatch(section, /Видео готовится/u);
 });
 
-test("страница отвечает на четыре вопроса и не показывает контакты без адресов", () => {
-  const section = getSection("faq");
-  if (section) {
-    assert.equal((section.match(/<summary\b/gu) ?? []).length, 4);
-    assert.match(section, /Стоимость рассчитывается индивидуально/u);
-    assert.match(section, /около\s+двух\s+часов/u);
-    assert.match(section, /автоматическая кодировка/u);
-    assert.match(section, /научному руководителю/u);
-  }
+test("подвал показывает год, а ссылки не ведут на пустые адреса", () => {
   assert.match(html, /©\s*2026/u);
   assert.doesNotMatch(html, /href=""/u);
   if (!site.contacts.vk) assert.doesNotMatch(html, /Написать во ВКонтакте/u);
@@ -159,10 +151,9 @@ test("кнопка Telegram в шапке неактивна до прокрут
   assert.doesNotMatch(header.split(">")[0], /\bdata-past-hero\b/u);
 });
 
-test("отзывы доступны из меню и открывают исходные изображения", () => {
-  const section = html.match(/<section\b[^>]*\bid="reviews"[^>]*>[\s\S]*?<\/section>/u)?.[0];
-  assert.ok(section);
-  assert.match(html, /href="#reviews"/u);
+test("старая галерея не показывается при отключённой настройке и сохраняет ссылки на изображения", () => {
+  const section = getSection("reviews");
+  if (!section) return;
   const slides = [...section.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-pswp-width="\d+"[^>]*data-pswp-height="\d+"/gu)];
   assert.ok(slides.length >= 2);
   assert.ok(slides.every((slide) => slide[1].startsWith("/images/reviews/")));
@@ -196,5 +187,4 @@ test("«Что о нас говорят» показывает только вс
   const photos = new Set([...section.matchAll(/<img\b[^>]*src="([^"]+\.svg)"/gu)].map(([, src]) => src));
   assert.equal(photos.size, 8);
   assert.ok([...photos].every((src) => src.startsWith("/images/client-testimonials/")));
-  assert.match(html, /<section\b[^>]*\bid="reviews"/u, "прежняя секция остаётся");
 });

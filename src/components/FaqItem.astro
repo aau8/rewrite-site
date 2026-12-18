@@ -14,9 +14,9 @@ const { question } = Astro.props;
     <Plus size={19} className="shrink-0 group-open:rotate-45 group-data-[closing]:rotate-0 motion-safe:transition-transform motion-safe:duration-200" aria-hidden="true" />
   </summary>
   <div class="overflow-hidden" data-faq-panel>
-    <p class="mb-[1.1rem] max-w-[39rem] px-[0.2rem] leading-[1.6] text-muted-foreground [&_a]:underline [&_a]:underline-offset-[0.2em]">
+    <div class="mb-[1.1rem] max-w-[39rem] px-[0.2rem] leading-[1.6] text-muted-foreground [&_a]:underline [&_a]:underline-offset-[0.2em] [&_ul]:mt-2 [&_ul]:list-outside [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:ps-5">
       <slot />
-    </p>
+    </div>
   </div>
 </details>
 

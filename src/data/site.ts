@@ -18,9 +18,9 @@ type SiteSettings = {
 export const site: SiteSettings = {
   brand: "закодить.рф",
   copyrightYear: 2026,
-  sections: { cases: true, video: true, reviews: true, faq: true },
+  sections: { cases: false, video: true, reviews: false, faq: true },
   contacts: {
-    telegram: "https://t.me/aau_8",
+    telegram: "https://t.me/artyom_vkr",
     vk: "",
     studio: "",
     social: [],

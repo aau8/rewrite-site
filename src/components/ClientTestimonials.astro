@@ -459,6 +459,7 @@ const reviews = testimonials.map((review, index) => ({
 
 <style>
   .testimonial-wallpaper {
+    container-type: inline-size;
     position: relative;
     isolation: isolate;
   }
@@ -516,7 +517,10 @@ const reviews = testimonials.map((review, index) => ({
     display: block;
   }
   .testimonial-flight {
+    --testimonial-flight-width: min(130%, 100cqw);
     position: relative;
+    inline-size: var(--testimonial-flight-width);
+    margin-inline: calc((100% - var(--testimonial-flight-width)) / 2);
     height: clamp(22rem, 45vw, 30rem);
     overflow: clip;
     -webkit-user-select: none;

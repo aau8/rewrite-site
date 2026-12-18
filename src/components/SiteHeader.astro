@@ -4,12 +4,12 @@ import PageContainer from "./PageContainer.astro";
 import TelegramButton from "./TelegramButton.astro";
 
 const sections = [
-  { id: "cases", label: "Работы" },
-  { id: "video", label: "Как это работает" },
-  { id: "reviews", label: "Отзывы" },
-  { id: "faq", label: "FAQ" },
+  { id: "client-testimonials", label: "Отзывы", enabled: true },
+  { id: "cases", label: "Работы", enabled: site.sections.cases },
+  { id: "video", label: "Как это работает", enabled: site.sections.video },
+  { id: "faq", label: "FAQ", enabled: site.sections.faq },
 ] as const;
-const links = sections.filter(({ id }) => site.sections[id]);
+const links = sections.filter(({ enabled }) => enabled);
 const linkStyle = "group/header-link rounded-md font-bold";
 const headerRadius = "rounded-[25px]";
 const menuButtonStyle =
