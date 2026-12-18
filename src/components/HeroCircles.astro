@@ -80,6 +80,13 @@
     return value > 0 ? "yellow" : "green";
   }
 
+  function clickCapsForPercentage(value: number): readonly number[] {
+    if (value < reactionThresholds.orange) return [0];
+    if (value < reactionThresholds.red) return [16, 0];
+    if (value < 75) return [45, 16, 0];
+    return [45, 16, 8, 0];
+  }
+
   function percentageColor(value: number) {
     for (let index = 1; index < colorStops.length; index++) {
       const lower = colorStops[index - 1]!;
@@ -108,7 +115,6 @@
     const completionHold = 160;
     const fadeDuration = 300;
     const maxActiveReactions = 18;
-    const clickCaps = [45, 16, 8, 0] as const;
     const mobile = window.matchMedia("(width < 48rem)");
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -127,6 +133,7 @@
       label: HTMLElement;
       avatar?: string;
       percentage: number;
+      clickCaps: readonly number[];
       clicks: number;
       startedAt: number;
       entered: boolean;
@@ -184,6 +191,7 @@
       if (avatar) button.style.backgroundImage = `url("${avatar}")`;
       label.style.width = `${labelSize.width}px`;
       label.style.height = `${labelSize.height}px`;
+      const percentage = 10 + Math.floor(Math.random() * 91);
 
       const circle: Circle = {
         placement,
@@ -192,7 +200,8 @@
         button,
         label,
         avatar,
-        percentage: 10 + Math.floor(Math.random() * 91),
+        percentage,
+        clickCaps: clickCapsForPercentage(percentage),
         clicks: 0,
         startedAt: activeTime,
         entered: false,
@@ -306,7 +315,7 @@
     }
 
     function decreasePercentage(circle: Circle, event: MouseEvent) {
-      const cap = clickCaps[circle.clicks];
+      const cap = circle.clickCaps[circle.clicks];
       if (cap === undefined) return;
       circle.clicks++;
       circle.percentage = Math.min(cap, Math.ceil(circle.percentage / 2));
