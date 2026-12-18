@@ -16,23 +16,26 @@ import "../styles/site.css";
 ---
 
 <!doctype html>
-<html
-  lang="ru"
-  class="scroll-pt-15 motion-safe:scroll-smooth"
->
+<html lang="ru" class="scroll-pt-15 motion-safe:scroll-smooth">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + "favicon.svg"} />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href={import.meta.env.BASE_URL + "favicon.svg"}
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Кодировка документов по отчёту Антиплагиата. Связаться и узнать стоимость можно в Telegram."
+      content="Кодировка документов по отчёту Антиплагиата."
     />
     <link rel="canonical" href={Astro.site} />
-    <title>{site.brand} — кодировка документов</title>
+    <title>{site.brand} - кодировка документов</title>
     <script is:inline>
-      if ((!location.hash || location.hash === "#top") &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        (!location.hash || location.hash === "#top") &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         const root = document.documentElement;
         root.setAttribute("data-hero-intro", "");
         setTimeout(() => root.removeAttribute("data-hero-intro"), 4500);
@@ -48,13 +51,13 @@ import "../styles/site.css";
     <main>
       <section
         class="relative isolate touch-manipulation select-none cursor-[var(--hero-cursor)] [&_a]:cursor-[inherit]"
-        style={{ "--hero-cursor": `url("${import.meta.env.BASE_URL}images/hero-wand.svg") 23 7, auto` }}
+        style={{
+          "--hero-cursor": `url("${import.meta.env.BASE_URL}images/hero-wand.svg") 23 7, auto`,
+        }}
         aria-label="Кодировка документов"
         data-site-hero
       >
-        <PageContainer
-          class="relative flex flex-col items-center pt-[clamp(14.04rem,57.72vw,15.6rem)] pb-[2.6rem] md:pt-[clamp(9.75rem,13vw,11.7rem)] md:pb-[6.5rem]"
-        >
+        <PageContainer class="relative flex flex-col items-center pt-[clamp(14.04rem,57.72vw,15.6rem)] pb-[2.6rem] md:pt-[clamp(9.75rem,13vw,11.7rem)] md:pb-[6.5rem]">
           <HeroCircles />
           <HeroTitle client:load effect="stagger" />
           <p
@@ -84,7 +87,10 @@ import "../styles/site.css";
     <footer class="bg-primary py-[1.4rem] text-primary-foreground">
       <PageContainer class="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-mono text-[0.8rem]/normal font-semibold [&_a]:underline [&_a]:underline-offset-[0.2em]">
         <p class="w-full text-center">
-          © {site.copyrightYear} {site.brand} · <a href={`${import.meta.env.BASE_URL}photo-credits`}>Источники фото</a>
+          © {site.copyrightYear} {site.brand} ·{" "}
+          <a href={`${import.meta.env.BASE_URL}photo-credits`}>
+            Источники фото
+          </a>
         </p>
         {site.contacts.studio && (
           <a href={site.contacts.studio}>Создано и поддерживается студией</a>
