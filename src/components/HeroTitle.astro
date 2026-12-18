@@ -1,0 +1,144 @@
+---
+import { HeroSparkles } from "./HeroSparkles";
+
+const phrases = [
+  "в курсовой?",
+  "в дипломе?",
+  "в ВКР?",
+  "в реферате?",
+  "в статье?",
+  "в диссертации?",
+];
+---
+
+<h1 class="text-4xl font-bold tracking-tight md:text-6xl text-center max-[359px]:text-[clamp(1.75rem,10vw,2.25rem)]">
+  Устали{" "}
+  <span class="inline-block whitespace-nowrap">
+    исправлять&nbsp;
+    <span class="relative inline-block">
+      ИИ
+      <span
+        aria-hidden="true"
+        data-hero-content
+        data-hero-ai-badge
+        class="absolute right-[-0.9em] bottom-[80%] z-10 inline-flex w-max translate-x-[30%] rotate-[15deg] items-center gap-[0.24em] rounded-[0.55em] bg-[#f3e0fa] px-[0.38em] py-[0.24em] text-[0.36em] leading-none font-bold tracking-normal whitespace-nowrap text-[#3d3a40] tabular-nums [-webkit-text-size-adjust:100%] [text-size-adjust:100%]"
+      >
+        <HeroSparkles />
+        <span data-hero-badge-percentage class="shrink-0">100,00%</span>
+      </span>
+    </span>
+  </span>
+  <br />
+  <span
+    data-hero-phrases={JSON.stringify(phrases)}
+    class="inline-grid overflow-hidden align-bottom [perspective:500px]"
+  >
+    <span
+      class="col-start-1 row-start-1 inline-block origin-center whitespace-nowrap text-violet-500 will-change-[transform,opacity,filter]"
+    >{Array.from(phrases[0]!, (character) => <span class="inline-block whitespace-pre">{character}</span>)}</span>
+  </span>
+</h1>
+
+<script>
+  const holder = document.querySelector<HTMLElement>("[data-hero-phrases]");
+  const percentage = document.querySelector<HTMLElement>("[data-hero-badge-percentage]");
+
+  if (holder && percentage && holder.firstElementChild) {
+    rotateTitle(holder, percentage, holder.firstElementChild);
+  }
+
+  function rotateTitle(holder: HTMLElement, percentage: HTMLElement, initial: Element) {
+    const phrases = JSON.parse(holder.dataset.heroPhrases ?? "[]") as string[];
+    if (phrases.length < 2) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement;
+    const initialPhrase = initial.cloneNode(true) as Element;
+    const initialValue = Number.parseFloat(percentage.textContent ?? "100");
+    const values = [initialValue, 92.25, 36.73, 58.4, 74.62, 48.08, 96.31, 31.9, 82.51];
+    let active = initial;
+    let activeIndex = 0;
+    let value = initialValue;
+    let target = initialValue;
+    let timer: number | undefined;
+    let frame = 0;
+
+    function displayValue(next: number) {
+      value = next;
+      percentage.textContent = `${next.toFixed(2).replace(".", ",")}%`;
+    }
+
+    function animateValue(next: number) {
+      window.cancelAnimationFrame(frame);
+      const from = value;
+      const start = performance.now();
+
+      function update(now: number) {
+        const progress = Math.min((now - start) / 600, 1);
+        const eased = progress * progress * (3 - 2 * progress);
+        displayValue(from + (next - from) * eased);
+        if (progress < 1) frame = requestAnimationFrame(update);
+      }
+
+      frame = requestAnimationFrame(update);
+    }
+
+    function animateLetters(phrase: Element, entering: boolean) {
+      return Array.from(phrase.children, (letter, index) =>
+        letter.animate(
+          [
+            { opacity: entering ? 0 : 1, transform: entering ? "translateY(14px)" : "none" },
+            { opacity: entering ? 1 : 0, transform: entering ? "none" : "translateY(-14px)" },
+          ],
+          { duration: 300, delay: index * (entering ? 35 : 20), easing: "ease-out", fill: entering ? "backwards" : "both" },
+        ),
+      );
+    }
+
+    function advance() {
+      activeIndex = (activeIndex + 1) % phrases.length;
+      const next = initialPhrase.cloneNode(false) as Element;
+      const letterTemplate = initialPhrase.firstElementChild!;
+      next.append(...Array.from(phrases[activeIndex]!, (character) => {
+        const letter = letterTemplate.cloneNode(false) as Element;
+        letter.textContent = character;
+        return letter;
+      }));
+
+      const outgoing = active;
+      outgoing.setAttribute("aria-hidden", "true");
+      holder.append(next);
+      active = next;
+      const exits = animateLetters(outgoing, false);
+      animateLetters(next, true);
+      void Promise.allSettled(exits.map((exit) => exit.finished)).then(() => outgoing.remove());
+
+      const candidates = values.filter((candidate) => candidate !== target);
+      target = candidates[Math.floor(Math.random() * candidates.length)]!;
+      animateValue(target);
+    }
+
+    function syncRotation() {
+      window.clearInterval(timer);
+      timer = undefined;
+
+      if (reducedMotion.matches) {
+        window.cancelAnimationFrame(frame);
+        active = initialPhrase.cloneNode(true) as Element;
+        holder.replaceChildren(active);
+        activeIndex = 0;
+        target = initialValue;
+        displayValue(initialValue);
+      } else if (!root.hasAttribute("data-hero-intro")) {
+        timer = window.setInterval(advance, 3_000);
+      }
+    }
+
+    const intro = new MutationObserver(syncRotation);
+    if (root.hasAttribute("data-hero-intro")) {
+      intro.observe(root, { attributes: true, attributeFilter: ["data-hero-intro"] });
+    }
+    reducedMotion.addEventListener("change", syncRotation);
+    syncRotation();
+  }
+</script>

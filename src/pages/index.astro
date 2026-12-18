@@ -5,7 +5,7 @@ import ClientTestimonials from "../components/ClientTestimonials.astro";
 import Faq from "../components/Faq.astro";
 import HeroIntro from "../components/HeroIntro.astro";
 import HeroCircles from "../components/HeroCircles.astro";
-import { HeroTitle } from "../components/HeroTitle";
+import HeroTitle from "../components/HeroTitle.astro";
 import PageContainer from "../components/PageContainer.astro";
 import Reviews from "../components/Reviews.astro";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -59,7 +59,7 @@ import "../styles/site.css";
       >
         <PageContainer class="relative flex flex-col items-center pt-[clamp(14.04rem,57.72vw,15.6rem)] pb-[2.6rem] md:pt-[clamp(9.75rem,13vw,11.7rem)] md:pb-[6.5rem]">
           <HeroCircles />
-          <HeroTitle client:load effect="stagger" />
+          <HeroTitle />
           <p
             data-hero-content
             class="my-[1.6rem] max-w-[33rem] text-[clamp(1rem,2vw,1.1rem)] text-muted-foreground text-center"

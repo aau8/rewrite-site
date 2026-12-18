@@ -61,6 +61,14 @@ after(async () => {
   }
 });
 
+test("заголовок первого экрана приходит в HTML без гидратации React", () => {
+  const h1 = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/u)?.[0];
+  assert.ok(h1);
+  assert.match(h1.replace(/<[^>]*>/gu, ""), /в курсовой\?/u);
+  assert.match(h1, /data-hero-ai-badge/u);
+  assert.doesNotMatch(html, /<astro-island\b[^>]*component-export="HeroTitle"/u);
+});
+
 test("посетитель телефона видит кнопку меню и те же доступные разделы", () => {
   const header = html.match(/<header\b[\s\S]*?<\/header>/u)?.[0];
   assert.ok(header);
