@@ -10,7 +10,7 @@
       >
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute right-[0%] bottom-[0%] grid size-[44%] place-items-center rounded-full border-2 border-white bg-white p-[2px]"
+          class="pointer-events-none absolute right-[0%] bottom-[0%] grid size-[44%] place-items-center rounded-full border-[length:var(--hero-icon-rim)] border-white bg-white p-[var(--hero-icon-rim)]"
         >
           <img
             src={`${import.meta.env.BASE_URL}images/hero-ai-present.svg`}
@@ -222,6 +222,7 @@
       circle.placement = placement;
       circle.element.style.width =
         circle.element.style.height = `${diameter}px`;
+      circle.element.style.setProperty("--hero-icon-rim", `${diameter / 32}px`);
       circle.element.style.left = `${point.x}px`;
       circle.element.style.top = `${point.y}px`;
     }
@@ -231,7 +232,8 @@
     }
 
     function circleSizes() {
-      return desktop.matches ? [60, 62, 64, 66, 68, 70, 72] : [30, 32, 34, 36];
+      if (desktop.matches) return [60, 62, 64, 66, 68, 70, 72];
+      return mobile.matches ? [36, 38, 40, 42] : [30, 32, 34, 36];
     }
 
     function findSpace(
