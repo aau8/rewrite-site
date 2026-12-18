@@ -9,7 +9,7 @@ type Contact = { label: string; url: string };
 type SiteSettings = {
   brand: string;
   copyrightYear: number;
-  sections: { cases: boolean; video: boolean; faq: boolean };
+  sections: { cases: boolean; video: boolean; reviews: boolean; faq: boolean };
   contacts: { telegram: string; vk: string; studio: string; social: Contact[] };
   videoUrl: string;
   cases: Case[];
@@ -18,7 +18,7 @@ type SiteSettings = {
 export const site: SiteSettings = {
   brand: "закодить.рф",
   copyrightYear: 2026,
-  sections: { cases: true, video: true, faq: true },
+  sections: { cases: true, video: true, reviews: true, faq: true },
   contacts: {
     telegram: "https://t.me/aau_8",
     vk: "",

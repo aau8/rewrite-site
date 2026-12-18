@@ -6,6 +6,7 @@ import TelegramButton from "./TelegramButton.astro";
 const sections = [
   { id: "cases", label: "Работы" },
   { id: "video", label: "Как это работает" },
+  { id: "reviews", label: "Отзывы" },
   { id: "faq", label: "FAQ" },
 ] as const;
 const links = sections.filter(({ id }) => site.sections[id]);
@@ -49,7 +50,7 @@ const linkLabelStyle =
         </a>
         {links.length > 0 && (
           <nav
-            class="hidden items-center gap-4 text-base min-[761px]:flex"
+            class="hidden items-center gap-1 text-sm min-[761px]:flex min-[900px]:gap-4 min-[900px]:text-base"
             aria-label="Разделы сайта"
           >
             {links.map(({ id, label }) => (

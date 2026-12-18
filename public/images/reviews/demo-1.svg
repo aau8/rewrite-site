@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1320" viewBox="0 0 720 1320">
+  <title>Демонстрационная заглушка 1</title>
+  <rect width="720" height="1320" fill="#f1edfc"/>
+  <rect x="28" y="24" width="664" height="1272" rx="54" fill="white" stroke="#7348ca" stroke-opacity=".23" stroke-width="4"/>
+  <rect x="264" y="49" width="192" height="30" rx="15" fill="#7348ca" opacity=".28"/>
+  <rect x="52" y="135" width="616" height="82" rx="22" fill="#f1edfc"/>
+  <text x="360" y="188" text-anchor="middle" fill="#7348ca" font-family="system-ui, sans-serif" font-size="32" font-weight="700">Макет экрана 01</text>
+  <g fill="#f1edfc">
+    <rect x="76" y="280" width="470" height="128" rx="36"/>
+    <rect x="215" y="452" width="430" height="110" rx="36"/>
+    <rect x="76" y="609" width="452" height="138" rx="36"/>
+    <rect x="250" y="791" width="395" height="100" rx="36"/>
+  </g>
+  <g stroke="#7348ca" stroke-width="10" stroke-opacity=".23" stroke-linecap="round">
+    <path d="M110 329h345m-345 32h250M250 494h312m-312 29h187M110 655h323m-323 35h280M285 839h285"/>
+  </g>
+  <text x="360" y="1065" text-anchor="middle" fill="#7348ca" font-family="system-ui, sans-serif" font-size="30">Здесь будет скриншот отзыва</text>
+  <rect x="256" y="1242" width="208" height="10" rx="5" fill="#222" opacity=".3"/>
+</svg>

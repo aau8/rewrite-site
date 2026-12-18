@@ -1,0 +1,305 @@
+---
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { reviewImages } from "../data/reviews";
+import { buttonVariants } from "./ui/button";
+import { cn } from "../lib/utils";
+import PageContainer from "./PageContainer.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+const base = import.meta.env.BASE_URL;
+const arrow = cn(
+  buttonVariants({ variant: "outline", size: "icon" }),
+  "size-11 rounded-full border-border bg-background",
+);
+---
+
+<section id="reviews" class="scroll-mt-6 py-section" aria-labelledby="reviews-title">
+  <div data-review-carousel class="reviews-carousel">
+    <PageContainer>
+      <SectionHeading id="reviews-title" title="Отзывы" />
+    </PageContainer>
+    <div class="relative">
+      <div
+        id="review-slides"
+        data-review-track
+        class="reviews-track relative flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2"
+      >
+        {reviewImages.map((item, index) => (
+          <a
+            href={`${base}${item.src}`}
+            data-review-index={index}
+            data-pswp-width={item.width}
+            data-pswp-height={item.height}
+            class="review-slide block aspect-[9/16] max-h-[34rem] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-muted focus-visible:outline-offset-[-4px]"
+          >
+            <img
+              src={`${base}${item.thumbnail ?? item.src}`}
+              width={item.width}
+              height={item.height}
+              alt={item.alt}
+              loading="lazy"
+              decoding="async"
+              class="size-full object-contain"
+            />
+          </a>
+        ))}
+      </div>
+      <PageContainer class="pointer-events-none absolute inset-x-0 top-[calc(50%_-_0.25rem)] z-10 hidden -translate-y-1/2 md:block">
+        <div class="hidden items-start justify-between px-3 md:flex">
+          <button type="button" data-review-prev aria-label="Предыдущий отзыв" aria-controls="review-slides" class={cn(arrow, "pointer-events-auto shadow-sm")} disabled>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button type="button" data-review-next aria-label="Следующий отзыв" aria-controls="review-slides" class={cn(arrow, "pointer-events-auto shadow-sm")} disabled>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </div>
+      </PageContainer>
+    </div>
+    <div class="mt-3 flex justify-center gap-2 md:hidden">
+      <button
+        type="button"
+        data-review-prev
+        aria-label="Предыдущий отзыв"
+        aria-controls="review-slides"
+        class={arrow}
+        disabled
+      >
+        <ChevronLeft size={20} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        data-review-next
+        aria-label="Следующий отзыв"
+        aria-controls="review-slides"
+        class={arrow}
+        disabled
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import PhotoSwipeLightbox from "photoswipe/lightbox";
+  import "photoswipe/style.css";
+
+  const gallery = document.querySelector<HTMLElement>("[data-review-carousel]");
+  const track = gallery?.querySelector<HTMLElement>("[data-review-track]");
+  const controls = gallery?.querySelectorAll<HTMLButtonElement>("[data-review-prev], [data-review-next]");
+  if (track && controls) initialize(track, controls);
+
+  function initialize(track: HTMLElement, controls: NodeListOf<HTMLButtonElement>) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const originals = [...track.querySelectorAll<HTMLAnchorElement>("a[data-review-index]")];
+    const count = originals.length;
+    const canLoop = count > 1;
+
+    function copySlides() {
+      return originals.map((original) => {
+        const copy = original.cloneNode(true) as HTMLAnchorElement;
+        copy.setAttribute("data-review-copy", "");
+        copy.setAttribute("aria-hidden", "true");
+        copy.tabIndex = -1;
+        return copy;
+      });
+    }
+
+    if (canLoop) {
+      // The copies give touch and trackpad gestures room to cross either edge.
+      track.prepend(...copySlides());
+      track.append(...copySlides());
+      // Let the loop own snap positions; native snap can drag an instant wrap back to a clone.
+      track.style.scrollSnapType = "none";
+    }
+    const slides = [...track.querySelectorAll<HTMLAnchorElement>("a[data-review-index]")];
+    const offset = (index: number) =>
+      slides[index]!.getBoundingClientRect().left - slides[0]!.getBoundingClientRect().left;
+    const wrapped = (index: number) => ((index % count) + count) % count;
+    const queue: (-1 | 1)[] = [];
+    let active = canLoop ? count : 0;
+    let pending: number | null = null;
+    let timer: ReturnType<typeof setTimeout>;
+    let jumping = false;
+    let jumpVersion = 0;
+
+    function jump(index: number) {
+      clearTimeout(timer);
+      active = index;
+      jumping = true;
+      const version = ++jumpVersion;
+      track.scrollTo({ left: offset(index), behavior: "instant" });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (version !== jumpVersion) return;
+        jumping = false;
+        const direction = queue.shift();
+        if (direction !== undefined) move(direction, index);
+      }));
+    }
+    if (canLoop) jump(active);
+
+    function nearest() {
+      return slides.reduce((best, _, index) =>
+        Math.abs(offset(index) - track.scrollLeft) < Math.abs(offset(best) - track.scrollLeft)
+          ? index : best, 0);
+    }
+
+    function settle() {
+      if (!canLoop || jumping) return;
+      clearTimeout(timer);
+      const arrived = pending ?? nearest();
+      const middle = count + wrapped(arrived);
+      pending = null;
+      active = middle;
+      if (middle !== arrived || Math.abs(track.scrollLeft - offset(middle)) > 2) {
+        jump(active);
+        return;
+      }
+      const direction = queue.shift();
+      if (direction !== undefined) move(direction, middle);
+    }
+
+    let animationVersion = 0;
+    function move(direction: -1 | 1, origin = nearest()) {
+      const target = origin + direction;
+      pending = target;
+      clearTimeout(timer);
+      if (reducedMotion.matches) {
+        settle();
+        return;
+      }
+
+      const version = ++animationVersion;
+      const from = track.scrollLeft;
+      const to = offset(target);
+      const start = performance.now();
+      function animate(now: number) {
+        if (version !== animationVersion) return;
+        const progress = Math.min(1, (now - start) / 280);
+        const ease = 1 - (1 - progress) ** 3;
+        track.scrollLeft = from + (to - from) * ease;
+        if (progress < 1) requestAnimationFrame(animate);
+        else settle();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function step(direction: -1 | 1) {
+      if (!canLoop) return;
+      if (jumping || pending !== null) {
+        queue.push(direction);
+        return;
+      }
+      const origin = nearest();
+      if (origin === 0 || origin === slides.length - 1) {
+        const middle = count + wrapped(origin);
+        queue.push(direction);
+        jump(middle);
+      } else {
+        move(direction, origin);
+      }
+    }
+
+    for (const button of controls) {
+      button.disabled = !canLoop;
+      button.addEventListener("click", () => step(button.hasAttribute("data-review-prev") ? -1 : 1));
+    }
+    let dragging = false;
+    function scheduleSettle() {
+      clearTimeout(timer);
+      if (!dragging && !jumping && pending === null) timer = setTimeout(settle, 180);
+    }
+    track.addEventListener("scrollend", () => {
+      if (!dragging && pending === null) settle();
+    });
+    track.addEventListener("scroll", scheduleSettle, { passive: true });
+    track.addEventListener("pointerdown", () => {
+      dragging = true;
+      animationVersion++;
+      pending = null;
+      queue.length = 0;
+      clearTimeout(timer);
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      scheduleSettle();
+    }
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    new ResizeObserver(() => {
+      if (canLoop) jump(active);
+    }).observe(track);
+
+    const lightbox = new PhotoSwipeLightbox({
+      gallery: track,
+      children: "a[data-review-index]:not([data-review-copy])",
+      pswpModule: () => import("photoswipe"),
+      loop: true,
+      mainClass: "review-lightbox",
+      showHideAnimationType: reducedMotion.matches ? "none" : "zoom",
+      zoomAnimationDuration: reducedMotion.matches ? 0 : 260,
+      wheelToZoom: true,
+      closeTitle: "Закрыть просмотр",
+      zoomTitle: "Увеличить или уменьшить изображение",
+      arrowPrevTitle: "Предыдущий отзыв",
+      arrowNextTitle: "Следующий отзыв",
+      errorMsg: "Не удалось загрузить изображение",
+      padding: { top: 44, bottom: 64, left: 20, right: 20 },
+    });
+    lightbox.init();
+    track.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey || event.button !== 0) return;
+      const copy = event.target.closest<HTMLAnchorElement>("[data-review-copy]");
+      if (!copy) return;
+      const index = Number(copy.dataset.reviewIndex);
+      if (lightbox.loadAndOpen(index)) event.preventDefault();
+    });
+  }
+</script>
+
+
+<style>
+  .reviews-carousel {
+    container-type: inline-size;
+  }
+  .reviews-track {
+    --review-inset: max(1rem, calc((100cqi - 70rem) / 2));
+    padding-inline-start: var(--review-inset);
+    scroll-padding-inline-start: var(--review-inset);
+    scrollbar-width: none;
+  }
+  .reviews-track::-webkit-scrollbar { display: none; }
+  .review-slide { flex-basis: calc((100% - 0.75rem) / 1.5); }
+  @media (min-width: 768px) {
+    .reviews-track { --review-inset: max(1.5rem, calc((100cqi - 70rem) / 2)); }
+    .review-slide { flex-basis: calc((100% - var(--review-inset) - 1.5rem) / 3); }
+  }
+</style>
+
+<style is:global>
+  /* PhotoSwipe mounts outside the Astro section and hides its arrows on touch by default. */
+  .review-lightbox.pswp--touch .pswp__button--arrow {
+    visibility: visible;
+    top: auto;
+    bottom: 8px;
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+  }
+  .review-lightbox.pswp--touch .pswp__button--arrow--prev {
+    left: calc(50% - 52px);
+  }
+  .review-lightbox.pswp--touch .pswp__button--arrow--next {
+    right: calc(50% - 52px);
+  }
+  .review-lightbox.pswp--touch .pswp__button--arrow .pswp__icn {
+    top: 0;
+    right: auto;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+  }
+</style>

@@ -5,6 +5,7 @@ import Faq from "../components/Faq.astro";
 import HeroCircles from "../components/HeroCircles.astro";
 import { HeroTitle } from "../components/HeroTitle";
 import PageContainer from "../components/PageContainer.astro";
+import Reviews from "../components/Reviews.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import TelegramButton from "../components/TelegramButton.astro";
 import VideoSection from "../components/VideoSection.astro";
@@ -62,6 +63,7 @@ import "../styles/site.css";
       </section>
       {site.sections.cases && <CaseList />}
       {site.sections.video && <VideoSection />}
+      {site.sections.reviews && <Reviews />}
       {site.sections.faq && <Faq />}
     </main>
     <footer class="bg-primary py-[1.4rem] text-primary-foreground">

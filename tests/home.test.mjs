@@ -158,3 +158,12 @@ test("кнопка Telegram в шапке неактивна до прокрут
   assert.ok(contact.includes(`href="${escapeHtml(site.contacts.telegram)}"`));
   assert.doesNotMatch(header.split(">")[0], /\bdata-past-hero\b/u);
 });
+
+test("отзывы доступны из меню и открывают исходные изображения", () => {
+  const section = html.match(/<section\b[^>]*\bid="reviews"[^>]*>[\s\S]*?<\/section>/u)?.[0];
+  assert.ok(section);
+  assert.match(html, /href="#reviews"/u);
+  const slides = [...section.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-pswp-width="\d+"[^>]*data-pswp-height="\d+"/gu)];
+  assert.ok(slides.length >= 2);
+  assert.ok(slides.every((slide) => slide[1].startsWith("/images/reviews/")));
+});
