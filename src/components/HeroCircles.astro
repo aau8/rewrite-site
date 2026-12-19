@@ -53,6 +53,7 @@ const avatarStyles = heroPortraits
 </div>
 
 <script>
+  import { trackGoal } from "@/lib/analytics";
   import {
     findCirclePlacement,
     isCirclePlacementValid,
@@ -179,6 +180,13 @@ const avatarStyles = heroPortraits
     let spawnedInRound = 0;
     let completedInRound = 0;
     let hasClickedCircle = false;
+    let totalClicks = 0;
+    let roundClicks = 0;
+
+    const clickCounts = () => ({
+      circle_clicks: totalClicks,
+      circle_round_clicks: roundClicks,
+    });
     let focusNextCircle = false;
     let idleReactionTimer: number | undefined;
     let lastIdleCircle: Circle | undefined;
@@ -371,6 +379,10 @@ const avatarStyles = heroPortraits
       if (cap === undefined) return;
       hasClickedCircle = true;
       circle.clicks++;
+      totalClicks++;
+      roundClicks++;
+      trackGoal({ event: "circle_click", ...clickCounts() });
+      if (totalClicks === 1) trackGoal({ event: "circle_first_click", ...clickCounts() });
       circle.percentage = Math.min(cap, Math.ceil(circle.percentage / 2));
       reflectPercentage(circle);
 
@@ -380,6 +392,7 @@ const avatarStyles = heroPortraits
       }
       if (circle.percentage === 0) {
         completedInRound++;
+        trackGoal({ event: "circle_closed", ...clickCounts() });
         circle.completedAt = activeTime;
         const moveFocus =
           event.detail === 0 && document.activeElement === circle.button;
@@ -611,6 +624,7 @@ const avatarStyles = heroPortraits
     function resetRound(fillDelay = 0) {
       spawnedInRound = 0;
       completedInRound = 0;
+      roundClicks = 0;
       lastIdleCircle = undefined;
       nextFillAt = activeTime + fillDelay;
     }
@@ -640,10 +654,15 @@ const avatarStyles = heroPortraits
       });
       if (circles.length === before) return;
       if (circles.length === 0) {
-        const celebrationDuration =
-          !staticMode && completedInRound === spawnedInRound
-            ? launchConfetti()
-            : 0;
+        const cleared = spawnedInRound > 0 && completedInRound === spawnedInRound;
+        if (cleared) {
+          trackGoal({
+            event: "circle_round_complete",
+            ...clickCounts(),
+            circles_closed: completedInRound,
+          });
+        }
+        const celebrationDuration = !staticMode && cleared ? launchConfetti() : 0;
         resetRound(celebrationDuration * 0.8);
       } else {
         refreshDrift();

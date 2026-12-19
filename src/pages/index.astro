@@ -110,3 +110,29 @@ import "../styles/site.css";
     </footer>
   </body>
 </html>
+
+<script>
+  import { trackGoal } from "@/lib/analytics";
+
+  function trackTelegram(event: MouseEvent) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    const placement = event.target.closest("a[data-analytics-telegram]")
+      ?.getAttribute("data-analytics-telegram");
+    if (placement === "hero" || placement === "header" || placement === "faq") {
+      trackGoal({ event: "telegram_click", telegram_placement: placement });
+    }
+  }
+
+  document.addEventListener("click", trackTelegram);
+  document.addEventListener("auxclick", (event) => {
+    if (event.button === 1) trackTelegram(event);
+  });
+
+  const started = new WeakSet<HTMLVideoElement>();
+  document.addEventListener("playing", ({ target }) => {
+    if (!(target instanceof HTMLVideoElement) || !target.hasAttribute("data-analytics-video")) return;
+    if (started.has(target)) return;
+    started.add(target);
+    trackGoal({ event: "video_start" });
+  }, { capture: true });
+</script>
