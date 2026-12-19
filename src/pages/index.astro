@@ -19,12 +19,22 @@ import "../styles/site.css";
 <html lang="ru" class="scroll-pt-15 motion-safe:scroll-smooth">
   <head>
     <meta charset="utf-8" />
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-5WPLRJRQ"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+    <!-- Yandex.Metrika counter -->
+    <script is:inline type="text/javascript">
+      (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+          k=e.createElement(t);
+          a=e.getElementsByTagName(t)[0];
+          k.async=1;
+          k.src=r;
+          a.parentNode.insertBefore(k,a);
+      })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115200287', 'ym');
+
+      ym(115200287, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
     </script>
+    <!-- /Yandex.Metrika counter -->
     <link
       rel="icon"
       type="image/svg+xml"
@@ -52,6 +62,7 @@ import "../styles/site.css";
     id="top"
     class="min-w-[280px] bg-background font-sans text-foreground scheme-light selection:bg-accent selection:text-accent-foreground"
   >
+    <noscript><div><img src="https://mc.yandex.ru/watch/115200287" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
     <HeroIntro />
     <SiteHeader />
     <main>

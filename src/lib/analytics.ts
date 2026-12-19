@@ -11,7 +11,11 @@ type GoalEvent =
   | ({ event: "circle_click" | "circle_first_click" | "circle_closed" } & CircleCounts)
   | ({ event: "circle_round_complete"; circles_closed: number } & CircleCounts);
 
-type AnalyticsTarget = { dataLayer?: unknown[] };
+const METRIKA_COUNTER_ID = 115200287;
+
+type AnalyticsTarget = {
+  ym?: (counterId: number, method: "reachGoal", goal: GoalEvent["event"]) => void;
+};
 
 export function trackGoal(
   event: GoalEvent,
@@ -19,6 +23,6 @@ export function trackGoal(
     ? undefined
     : (window as Window & AnalyticsTarget),
 ) {
-  if (!target) return;
-  (target.dataLayer ??= []).push(event);
+  if (typeof target?.ym !== "function") return;
+  target.ym(METRIKA_COUNTER_ID, "reachGoal", event.event);
 }

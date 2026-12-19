@@ -258,11 +258,12 @@ test("поисковые роботы находят карту с канони�
   assert.match(await credits.text(), /<meta name="robots" content="noindex"/u);
 });
 
-test("главная подключает переданный контейнер Google Tag Manager асинхронно", () => {
+test("главная подключает Метрику напрямую и не загружает GTM", () => {
   const head = html.match(/<head\b[^>]*>[\s\S]*?<\/head>/u)?.[0];
   assert.ok(head);
-  const tags = head.match(/<script\b[^>]*googletagmanager\.com\/gtm\.js\?id=GTM-5WPLRJRQ[^>]*>/gu) ?? [];
-  assert.equal(tags.length, 1);
-  assert.match(tags[0], /\basync\b/u);
-  assert.match(head, /<script>\s*window\.dataLayer = window\.dataLayer \|\| \[\];[\s\S]*?gtag\('js', new Date\(\)\);\s*<\/script>/u);
+  assert.doesNotMatch(html, /googletagmanager\.com|GTM-5WPLRJRQ/u);
+  assert.equal(head.split("https://mc.yandex.ru/metrika/tag.js?id=115200287").length - 1, 1);
+  assert.match(head, /ym\(115200287, 'init',/u);
+  assert.match(html, /<noscript><div><img src="https:\/\/mc\.yandex\.ru\/watch\/115200287"/u);
+  assert.match(html, /class="testimonial-input ym-disable-keys"/u);
 });

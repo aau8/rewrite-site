@@ -60,7 +60,7 @@ const reviews = testimonials.map((review, index) => ({
           </label>
           <input
             id="client-testimonial-message"
-            class="testimonial-input"
+            class="testimonial-input ym-disable-keys"
             type="text"
             placeholder="Сообщение…"
             autocomplete="off"
@@ -228,7 +228,7 @@ const reviews = testimonials.map((review, index) => ({
 
     function createOutgoing(text: string, sentAt: Date) {
       const message = document.createElement("p");
-      message.className = "testimonial-outgoing";
+      message.className = "testimonial-outgoing ym-hide-content";
       const content = document.createElement("span");
       content.textContent = text;
       const timestamp = document.createElement("time");
