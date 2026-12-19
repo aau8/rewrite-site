@@ -108,6 +108,8 @@ const reviews = testimonials.map((review, index) => ({
 </section>
 
 <script>
+  import { trackGoal } from "@/lib/analytics";
+
   const section = document.querySelector<HTMLElement>(
     "[data-client-testimonials]",
   );
@@ -385,6 +387,7 @@ const reviews = testimonials.map((review, index) => ({
       // No request or storage: these messages stay in this document until it is reloaded.
       const sentAt = new Date();
       local.append(createOutgoing(text, sentAt));
+      trackGoal({ event: "chat_send" });
       while (local.childElementCount > 5) local.firstElementChild?.remove();
       if (!reduced.matches) {
         pending.push({

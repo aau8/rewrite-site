@@ -8,7 +8,7 @@ export function VideoPlayer({ src }: { src: string }) {
     <I18nProvider locale="ru" translations={ru}>
       <Player>
         <VideoSkin>
-          <Video src={src} playsInline preload="metadata" />
+          <Video src={src} playsInline preload="metadata" data-analytics-video />
         </VideoSkin>
       </Player>
     </I18nProvider>
