@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -194,11 +195,22 @@ test("«Что о нас говорят» показывает только вс
   const feed = section.indexOf("data-testimonial-feed");
   assert.ok(titleEnd >= 0 && titleEnd < wallpaper && wallpaper < feed);
   const photos = section.match(/<img\b[^>]*\/images\/client-testimonials\/[^>]+>/gu) ?? [];
-  assert.equal(photos.length, 8);
-  assert.equal(new Set(photos.map((tag) => tag.match(/\bsrc="([^"]+)"/u)?.[1])).size, 8);
+  const assetDir = new URL("../public/images/client-testimonials/", import.meta.url);
+  const files = readdirSync(assetDir).filter((file) => /^[1-9][0-9]*\.png$/u.test(file));
+  assert.equal(photos.length, files.length, "каждый PNG подключён к ленте");
+  assert.deepEqual(
+    photos.map((tag) => tag.match(/\bsrc="\/images\/client-testimonials\/([0-9]+\.png)"/u)?.[1]).sort(),
+    files.sort(),
+  );
   for (const tag of photos) {
-    assert.ok(/\bsrc="\/images\/client-testimonials\/[1-8]\.png"/u.test(tag));
-    assert.ok(/\bloading="eager"/u.test(tag));
+    const file = tag.match(/\bsrc="\/images\/client-testimonials\/([0-9]+\.png)"/u)?.[1];
+    assert.ok(file);
+    const png = readFileSync(new URL(file, assetDir));
+    assert.equal(png.toString("ascii", 12, 16), "IHDR");
+    assert.ok(tag.includes(`width="${png.readUInt32BE(16)}"`));
+    assert.ok(tag.includes(`height="${png.readUInt32BE(20)}"`));
+    assert.match(tag, /\balt="[^"]+"/u);
+    assert.match(tag, /\bloading="eager"/u);
   }
 });
 
