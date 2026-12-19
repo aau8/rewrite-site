@@ -245,3 +245,12 @@ test("поисковые роботы находят карту с канони�
   assert.equal(credits.status, 200);
   assert.match(await credits.text(), /<meta name="robots" content="noindex"/u);
 });
+
+test("главная подключает переданный контейнер Google Tag Manager асинхронно", () => {
+  const head = html.match(/<head\b[^>]*>[\s\S]*?<\/head>/u)?.[0];
+  assert.ok(head);
+  const tags = head.match(/<script\b[^>]*googletagmanager\.com\/gtm\.js\?id=GTM-5WPLRJRQ[^>]*>/gu) ?? [];
+  assert.equal(tags.length, 1);
+  assert.match(tags[0], /\basync\b/u);
+  assert.match(head, /<script>\s*window\.dataLayer = window\.dataLayer \|\| \[\];[\s\S]*?gtag\('js', new Date\(\)\);\s*<\/script>/u);
+});
