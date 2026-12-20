@@ -7,6 +7,8 @@ export type Case = {
 type Contact = { label: string; url: string };
 
 type SiteSettings = {
+  url: string;
+  url2: string;
   brand: string;
   copyrightYear: number;
   sections: { cases: boolean; video: boolean; reviews: boolean; faq: boolean };
@@ -16,13 +18,15 @@ type SiteSettings = {
 };
 
 export const site: SiteSettings = {
+  url: "https://zakodit.ru",
+  url2: "https://закодить.рф",
   brand: "закодить.рф",
   copyrightYear: 2026,
   sections: { cases: false, video: false, reviews: false, faq: true },
   contacts: {
     telegram: "https://t.me/artyom_vkr",
     vk: "",
-    studio: "",
+    studio: "https://ugryumov.com",
     social: [],
   },
   videoUrl: "",
